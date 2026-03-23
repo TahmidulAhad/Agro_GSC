@@ -1,0 +1,108 @@
+package handlers
+
+import (
+	"agro-gsc/config"
+	"agro-gsc/database"
+	"agro-gsc/models"
+	"fmt"
+	"log"
+	"net/http"
+	"sync"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/golang-jwt/jwt/v5"
+	"github.com/gorilla/websocket"
+)
+
+var upgrader = websocket.Upgrader{
+	CheckOrigin: func(r *http.Request) bool { return true },
+}
+
+type wsClient struct {
+	conn      *websocket.Conn
+	userID    uint
+	userName  string
+	requestID string
+}
+
+var (
+	rooms   = make(map[string][]*wsClient)
+	roomsMu sync.Mutex
+)
+
+func ChatWS(c *gin.Context) {
+	reqID := c.Param("requestId")
+	tokenStr := c.Query("token")
+
+	cfg := config.Get()
+	token, err := jwt.Parse(tokenStr, func(t *jwt.Token) (interface{}, error) {
+		return []byte(cfg.JWTSecret), nil
+	})
+	if err != nil || !token.Valid {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid token"})
+		return
+	}
+	claims := token.Claims.(jwt.MapClaims)
+	userID := uint(claims["user_id"].(float64))
+
+	var user models.User
+	database.DB.First(&user, userID)
+
+	conn, err := upgrader.Upgrade(c.Writer, c.Request, nil)
+	if err != nil {
+		log.Println("WS upgrade error:", err)
+		return
+	}
+
+	client := &wsClient{conn: conn, userID: userID, userName: user.Name, requestID: reqID}
+	roomsMu.Lock()
+	rooms[reqID] = append(rooms[reqID], client)
+	roomsMu.Unlock()
+
+	// Send history
+	var history []models.ChatMessage
+	database.DB.Where("request_id = ?", reqID).Order("created_at").Find(&history)
+	for _, msg := range history {
+		var sender models.User
+		database.DB.First(&sender, msg.SenderID)
+		conn.WriteJSON(gin.H{"type": "history", "sender_name": sender.Name, "message": msg.Message, "timestamp": msg.CreatedAt})
+	}
+
+	// Welcome msg
+	conn.WriteJSON(gin.H{"type": "system", "message": fmt.Sprintf("Welcome %s! You are connected to the consultation room.", user.Name)})
+
+	defer func() {
+		conn.Close()
+		roomsMu.Lock()
+		cls := rooms[reqID]
+		for i, cl := range cls {
+			if cl == client {
+				rooms[reqID] = append(cls[:i], cls[i+1:]...)
+				break
+			}
+		}
+		roomsMu.Unlock()
+	}()
+
+	for {
+		var msg struct{ Message string `json:"message"` }
+		if err := conn.ReadJSON(&msg); err != nil {
+			break
+		}
+		var rID uint
+		fmt.Sscan(reqID, &rID)
+		chatMsg := models.ChatMessage{RequestID: rID, SenderID: userID, Message: msg.Message}
+		database.DB.Create(&chatMsg)
+
+		broadcast := gin.H{
+			"type": "message", "sender_name": client.userName,
+			"message": msg.Message, "timestamp": time.Now(),
+		}
+		roomsMu.Lock()
+		for _, cl := range rooms[reqID] {
+			cl.conn.WriteJSON(broadcast)
+		}
+		roomsMu.Unlock()
+	}
+}

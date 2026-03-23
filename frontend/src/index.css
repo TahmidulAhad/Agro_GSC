@@ -1,0 +1,57 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: #f8faf9;
+    color: #111827;
+    margin: 0;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-primary-700 hover:bg-primary-800 text-white font-semibold px-5 py-2.5 rounded-xl transition-all duration-200 shadow-sm hover:shadow-md active:scale-95;
+  }
+  .btn-secondary {
+    @apply bg-white hover:bg-primary-50 text-primary-700 font-semibold px-5 py-2.5 rounded-xl border border-primary-200 transition-all duration-200 hover:shadow-sm active:scale-95;
+  }
+  .btn-amber {
+    @apply bg-amber-500 hover:bg-amber-600 text-white font-semibold px-5 py-2.5 rounded-xl transition-all duration-200 shadow-sm hover:shadow-md active:scale-95;
+  }
+  .card {
+    @apply bg-white rounded-2xl shadow-card border border-gray-100 p-6;
+  }
+  .input {
+    @apply w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent transition;
+  }
+  .badge-detected { @apply bg-primary-100 text-primary-800 text-xs font-semibold px-2.5 py-1 rounded-full; }
+  .badge-expert { @apply bg-amber-100 text-amber-800 text-xs font-semibold px-2.5 py-1 rounded-full; }
+  .badge-resolved { @apply bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-1 rounded-full; }
+}
+
+/* Animations */
+@keyframes fadeIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+@keyframes slideIn { from { opacity:0; transform:translateX(-20px); } to { opacity:1; transform:translateX(0); } }
+@keyframes pulse-green { 0%,100% { box-shadow:0 0 0 0 rgba(30,92,62,0.3); } 50% { box-shadow:0 0 0 10px rgba(30,92,62,0); } }
+
+.animate-fade { animation: fadeIn 0.5s ease-out both; }
+.animate-slide { animation: slideIn 0.4s ease-out both; }
+.pulse-green { animation: pulse-green 2s infinite; }
+
+/* Confidence bar */
+.confidence-bar { @apply h-3 rounded-full bg-gray-200 overflow-hidden; }
+.confidence-fill { height:100%; border-radius:999px; transition: width 1s ease; }
+
+/* Gradient hero */
+.hero-gradient {
+  background: linear-gradient(135deg, #0f3d20 0%, #1e5c3e 40%, #2d7a52 70%, #1a5c3a 100%);
+}
+.glass {
+  background: rgba(255,255,255,0.08);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,0.15);
+}
