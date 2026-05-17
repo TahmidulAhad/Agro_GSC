@@ -10,6 +10,10 @@ const useStore = create((set) => ({
     localStorage.setItem('agro_token', token)
     set({ user, token })
   },
+  updateUser: (user) => {
+    localStorage.setItem('agro_user', JSON.stringify(user))
+    set({ user })
+  },
   logout: () => {
     localStorage.removeItem('agro_user')
     localStorage.removeItem('agro_token')

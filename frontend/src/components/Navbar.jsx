@@ -27,7 +27,8 @@ export default function Navbar() {
           {navLink('/', lang === 'en' ? 'Home' : 'হোম')}
           {navLink('/market', lang === 'en' ? 'Market Prices' : 'বাজার মূল্য')}
           {navLink('/about', lang === 'en' ? 'About' : 'সম্পর্কে')}
-          {user && navLink(user.role === 'expert' ? '/expert' : '/dashboard', lang === 'en' ? 'Dashboard' : 'ড্যাশবোর্ড')}
+          {user && user.role !== 'admin' && navLink(user.role === 'expert' ? '/expert' : '/dashboard', lang === 'en' ? 'Dashboard' : 'ড্যাশবোর্ড')}
+          {user && user.role === 'admin' && navLink('/admin', lang === 'en' ? 'Admin Dashboard' : 'অ্যাডমিন ড্যাশবোর্ড')}
         </div>
 
         <div className="flex items-center gap-3">
@@ -36,10 +37,10 @@ export default function Navbar() {
           </button>
           {user ? (
             <div className="flex items-center gap-3">
-              <div className="text-right hidden sm:block">
-                <p className="text-xs font-semibold text-gray-800">{user.name}</p>
+              <Link to="/profile" className="text-right hidden sm:block hover:bg-gray-50 px-2 py-1 rounded-md transition cursor-pointer">
+                <p className="text-xs font-semibold text-gray-800 hover:text-primary-700 transition">{user.name}</p>
                 <p className="text-[10px] text-primary-600 capitalize">{user.role}</p>
-              </div>
+              </Link>
               <button onClick={handleLogout} className="btn-secondary text-sm px-3 py-2">
                 {lang === 'en' ? 'Logout' : 'বের হন'}
               </button>

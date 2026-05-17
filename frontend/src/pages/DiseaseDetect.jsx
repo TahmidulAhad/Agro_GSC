@@ -43,7 +43,7 @@ export default function DiseaseDetect() {
       setResult(data)
     } catch (err) {
       console.error(err)
-      alert("Analysis failed. Please try again.")
+      alert(err.response?.data?.error || "Analysis failed. Please try again.")
     } finally {
       setLoading(false)
     }

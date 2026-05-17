@@ -53,6 +53,7 @@ func seedData() {
 		{Name: "Tomato (টমেটো)", Category: "Vegetable", Emoji: "🍅"},
 		{Name: "Brinjal (বেগুন)", Category: "Vegetable", Emoji: "🍆"},
 		{Name: "Onion (পেঁয়াজ)", Category: "Spice", Emoji: "🧅"},
+		{Name: "General / Others (অন্যান্য)", Category: "General", Emoji: "🌿"},
 	}
 	DB.Create(&crops)
 

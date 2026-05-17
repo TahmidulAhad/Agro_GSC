@@ -33,3 +33,24 @@ func AuthRequired() gin.HandlerFunc {
 		c.Next()
 	}
 }
+
+func RequireRole(roles ...string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		userRole, exists := c.Get("role")
+		if !exists {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Role not found"})
+			c.Abort()
+			return
+		}
+		roleStr := userRole.(string)
+		for _, r := range roles {
+			if r == roleStr {
+				c.Next()
+				return
+			}
+		}
+		c.JSON(http.StatusForbidden, gin.H{"error": "Insufficient permissions"})
+		c.Abort()
+	}
+}
+

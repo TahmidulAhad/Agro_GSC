@@ -40,10 +40,19 @@ func SetupRoutes() *gin.Engine {
 		p.Use(middleware.AuthRequired())
 		{
 			p.GET("/me", handlers.GetMe)
+			p.PUT("/users/profile", handlers.UpdateProfile)
 			p.POST("/detect", handlers.DetectDisease)
 			p.GET("/history", handlers.GetUserHistory)
 			p.GET("/expert/queue", handlers.GetExpertQueue)
 			p.PUT("/requests/:id/resolve", handlers.ResolveRequest)
+		}
+
+		admin := api.Group("/admin")
+		admin.Use(middleware.AuthRequired(), middleware.RequireRole("admin"))
+		{
+			admin.GET("/users", handlers.GetAllUsers)
+			admin.PUT("/users/:id/role", handlers.UpdateUserRole)
+			admin.DELETE("/users/:id", handlers.DeleteUser)
 		}
 	}
 
