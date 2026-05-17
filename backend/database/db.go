@@ -102,5 +102,40 @@ func seedData() {
 	DB.Create(&models.User{Name: "Rahim Uddin", Phone: "01711000001", Role: "farmer", Location: "Mymensingh", PasswordHash: string(fp)})
 	DB.Create(&models.User{Name: "Dr. Abdul Karim", Phone: "01811000001", Role: "expert", Location: "Dhaka", PasswordHash: string(ep)})
 
+	// Seed mock requests for Rahim Uddin (UserID: 1)
+	expertID := uint(2)
+	DB.Create(&models.Request{
+		UserID:           1, // Rahim Uddin
+		CropID:           2, // Potato
+		ImageURL:         "",
+		PredictedDisease: "Potato Late Blight",
+		BanglaDisease:    "আলুর নাবি ধ্বসা রোগ",
+		Confidence:       94.5,
+		Treatment:        "Apply Metalaxyl+Mancozeb immediately.",
+		Status:           "detected",
+	})
+	DB.Create(&models.Request{
+		UserID:           1, // Rahim Uddin
+		CropID:           1, // Rice
+		ImageURL:         "",
+		PredictedDisease: "Rice Blast",
+		BanglaDisease:    "ধানের ব্লাস্ট রোগ",
+		Confidence:       64.2,
+		Treatment:        "Apply Tricyclazole 75WP.",
+		Status:           "expert_needed",
+	})
+	DB.Create(&models.Request{
+		UserID:           1, // Rahim Uddin
+		CropID:           3, // Wheat
+		ImageURL:         "",
+		PredictedDisease: "Wheat Blast",
+		BanglaDisease:    "গমের ব্লাস্ট রোগ",
+		Confidence:       88.1,
+		Treatment:        "Apply Trifloxystrobin+Tebuconazole.",
+		Status:           "resolved",
+		ExpertID:         &expertID, // Dr. Abdul Karim
+		ExpertNotes:      "Adjusted dosage: Use 1.5g per Liter of water instead of 2.0g. Keep fields clear of stagnant water.",
+	})
+
 	log.Println("✅ Seed data inserted")
 }

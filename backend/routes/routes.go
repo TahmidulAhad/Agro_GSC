@@ -45,6 +45,7 @@ func SetupRoutes() *gin.Engine {
 			p.GET("/history", handlers.GetUserHistory)
 			p.GET("/expert/queue", handlers.GetExpertQueue)
 			p.PUT("/requests/:id/resolve", handlers.ResolveRequest)
+			p.POST("/requests/:id/escalate", handlers.EscalateRequest)
 		}
 
 		admin := api.Group("/admin")
@@ -53,6 +54,8 @@ func SetupRoutes() *gin.Engine {
 			admin.GET("/users", handlers.GetAllUsers)
 			admin.PUT("/users/:id/role", handlers.UpdateUserRole)
 			admin.DELETE("/users/:id", handlers.DeleteUser)
+			admin.GET("/requests", handlers.AdminGetRequests)
+			admin.DELETE("/requests/:id", handlers.AdminDeleteRequest)
 		}
 	}
 

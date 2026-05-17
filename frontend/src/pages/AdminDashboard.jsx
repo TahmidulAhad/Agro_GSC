@@ -4,7 +4,9 @@ import useStore from '../store/useStore'
 export default function AdminDashboard() {
   const { token } = useStore()
   const [users, setUsers] = useState([])
+  const [requests, setRequests] = useState([])
   const [loading, setLoading] = useState(true)
+  const [activeTab, setActiveTab] = useState('users') // 'users' or 'scans'
 
   const fetchUsers = async () => {
     try {
@@ -15,13 +17,29 @@ export default function AdminDashboard() {
       if (res.ok) setUsers(data.users)
     } catch (err) {
       console.error(err)
-    } finally {
-      setLoading(false)
     }
   }
 
+  const fetchRequests = async () => {
+    try {
+      const res = await fetch('http://localhost:8080/api/admin/requests', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      })
+      const data = await res.json()
+      if (res.ok) setRequests(data.requests)
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
+  const loadData = async () => {
+    setLoading(true)
+    await Promise.all([fetchUsers(), fetchRequests()])
+    setLoading(false)
+  }
+
   useEffect(() => {
-    fetchUsers()
+    loadData()
   }, [])
 
   const handleRoleChange = async (userId, newRole) => {
@@ -41,7 +59,7 @@ export default function AdminDashboard() {
     }
   }
 
-  const handleDelete = async (userId) => {
+  const handleDeleteUser = async (userId) => {
     if (!window.confirm('Are you sure you want to delete this user? This cannot be undone.')) return
     try {
       const res = await fetch(`http://localhost:8080/api/admin/users/${userId}`, {
@@ -54,69 +72,211 @@ export default function AdminDashboard() {
     }
   }
 
-  if (loading) return <div className="p-8 text-center text-gray-500">Loading users...</div>
+  const handleDeleteScan = async (requestId) => {
+    if (!window.confirm('Are you sure you want to permanently delete this scan? This will also remove the image file from the server.')) return
+    try {
+      const res = await fetch(`http://localhost:8080/api/admin/requests/${requestId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      })
+      if (res.ok) {
+        setRequests(prev => prev.filter(r => r.ID !== requestId))
+      } else {
+        alert('Failed to delete scan.')
+      }
+    } catch (err) {
+      console.error(err)
+      alert('Failed to delete scan.')
+    }
+  }
+
+  if (loading) return <div className="p-8 text-center text-gray-500 font-bold uppercase tracking-widest animate-pulse">Loading Admin Data...</div>
 
   return (
-    <div className="max-w-6xl mx-auto mt-8 p-6">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-gray-800">Admin Dashboard</h1>
-        <div className="bg-white px-4 py-2 rounded-lg shadow-sm border border-gray-100 text-sm font-medium text-gray-600">
-          Total Users: <span className="text-primary-700 font-bold">{users.length}</span>
+    <div className="max-w-7xl mx-auto mt-8 p-6 animate-fade">
+      {/* Premium Dashboard Header */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-10">
+        <div>
+          <h1 className="text-3xl md:text-5xl font-black text-gray-900 mb-2">Admin Control Center</h1>
+          <p className="text-primary-600 font-bold uppercase tracking-widest text-[10px] md:text-xs">Manage system users, diagnostic scans, and upload folders</p>
+          <div className="w-24 h-2 bg-amber-400 mt-6 rounded-full"></div>
+        </div>
+        
+        {/* Quick Stats Grid */}
+        <div className="flex gap-4">
+          <div className="bg-white px-5 py-3 rounded-2xl shadow-sm border border-gray-100 text-center">
+            <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">TOTAL USERS</p>
+            <p className="text-xl font-black text-primary-700">{users.length}</p>
+          </div>
+          <div className="bg-white px-5 py-3 rounded-2xl shadow-sm border border-gray-100 text-center">
+            <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">TOTAL SCANS</p>
+            <p className="text-xl font-black text-amber-600">{requests.length}</p>
+          </div>
         </div>
       </div>
-      
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-gray-50 border-b border-gray-100">
-                <th className="py-3 px-4 font-semibold text-gray-700">ID</th>
-                <th className="py-3 px-4 font-semibold text-gray-700">Name</th>
-                <th className="py-3 px-4 font-semibold text-gray-700">Phone</th>
-                <th className="py-3 px-4 font-semibold text-gray-700">Role</th>
-                <th className="py-3 px-4 font-semibold text-gray-700">Location</th>
-                <th className="py-3 px-4 font-semibold text-gray-700 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.map(user => (
-                <tr key={user.ID} className="border-b border-gray-50 hover:bg-gray-50 transition">
-                  <td className="py-3 px-4 text-gray-500 text-sm">{user.ID}</td>
-                  <td className="py-3 px-4 font-medium text-gray-800">{user.name}</td>
-                  <td className="py-3 px-4 text-gray-600">{user.phone}</td>
-                  <td className="py-3 px-4">
-                    <select
-                      value={user.role}
-                      onChange={(e) => handleRoleChange(user.ID, e.target.value)}
-                      className={`text-sm px-2 py-1 rounded-md border-gray-200 outline-none ${
-                        user.role === 'admin' ? 'bg-red-50 text-red-700' :
-                        user.role === 'expert' ? 'bg-blue-50 text-blue-700' :
-                        'bg-green-50 text-green-700'
-                      }`}
-                    >
-                      <option value="farmer">Farmer</option>
-                      <option value="expert">Expert</option>
-                      <option value="admin">Admin</option>
-                    </select>
-                  </td>
-                  <td className="py-3 px-4 text-gray-600 text-sm">{user.location || '-'}</td>
-                  <td className="py-3 px-4 text-right">
-                    <button
-                      onClick={() => handleDelete(user.ID)}
-                      className="text-red-500 hover:text-red-700 text-sm font-medium transition"
-                    >
-                      Delete
-                    </button>
-                  </td>
+
+      {/* Tabs Selection Bar */}
+      <div className="flex gap-4 bg-gray-100 p-1.5 rounded-2xl border border-gray-200/50 mb-8 max-w-md">
+        <button
+          onClick={() => setActiveTab('users')}
+          className={`flex-1 flex items-center justify-center gap-2 py-3 text-xs font-black uppercase tracking-wider rounded-xl transition-all duration-300 ${
+            activeTab === 'users' ? 'bg-primary-600 text-white shadow-md' : 'text-gray-500 hover:text-gray-800'
+          }`}
+        >
+          <span>👥</span>
+          <span>Manage Users</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('scans')}
+          className={`flex-1 flex items-center justify-center gap-2 py-3 text-xs font-black uppercase tracking-wider rounded-xl transition-all duration-300 ${
+            activeTab === 'scans' ? 'bg-primary-600 text-white shadow-md' : 'text-gray-500 hover:text-gray-800'
+          }`}
+        >
+          <span>📸</span>
+          <span>Manage Scans</span>
+        </button>
+      </div>
+
+      {/* Tab Contents: Users */}
+      {activeTab === 'users' && (
+        <div className="bg-white rounded-3xl shadow-lift border border-gray-100 overflow-hidden animate-slide">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-gray-50 border-b border-gray-100">
+                  <th className="py-4 px-6 font-black text-gray-400 uppercase tracking-widest text-[9px]">ID</th>
+                  <th className="py-4 px-6 font-black text-gray-400 uppercase tracking-widest text-[9px]">Name</th>
+                  <th className="py-4 px-6 font-black text-gray-400 uppercase tracking-widest text-[9px]">Phone</th>
+                  <th className="py-4 px-6 font-black text-gray-400 uppercase tracking-widest text-[9px]">Role</th>
+                  <th className="py-4 px-6 font-black text-gray-400 uppercase tracking-widest text-[9px]">Location</th>
+                  <th className="py-4 px-6 font-black text-gray-400 uppercase tracking-widest text-[9px] text-right">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          {users.length === 0 && (
-            <div className="p-8 text-center text-gray-500">No users found.</div>
-          )}
+              </thead>
+              <tbody>
+                {users.map(user => (
+                  <tr key={user.ID} className="border-b border-gray-50 hover:bg-gray-50 transition-all duration-200">
+                    <td className="py-4 px-6 text-gray-500 text-xs font-bold">#{user.ID}</td>
+                    <td className="py-4 px-6 font-bold text-gray-800 text-sm">{user.name}</td>
+                    <td className="py-4 px-6 text-gray-600 text-sm font-semibold">{user.phone}</td>
+                    <td className="py-4 px-6">
+                      <select
+                        value={user.role}
+                        onChange={(e) => handleRoleChange(user.ID, e.target.value)}
+                        className={`text-xs px-2.5 py-1.5 font-bold uppercase tracking-wider rounded-lg border-gray-200 outline-none cursor-pointer ${
+                          user.role === 'admin' ? 'bg-red-50 text-red-700' :
+                          user.role === 'expert' ? 'bg-blue-50 text-blue-700' :
+                          'bg-green-50 text-green-700'
+                        }`}
+                      >
+                        <option value="farmer">Farmer</option>
+                        <option value="expert">Expert</option>
+                        <option value="admin">Admin</option>
+                      </select>
+                    </td>
+                    <td className="py-4 px-6 text-gray-600 text-xs font-medium">{user.location || '-'}</td>
+                    <td className="py-4 px-6 text-right">
+                      <button
+                        onClick={() => handleDeleteUser(user.ID)}
+                        className="text-red-500 hover:text-red-700 text-xs font-black uppercase tracking-wider transition hover:underline"
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {users.length === 0 && (
+              <div className="p-12 text-center text-gray-400 font-bold uppercase tracking-widest">No users registered yet.</div>
+            )}
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* Tab Contents: Scans */}
+      {activeTab === 'scans' && (
+        <div className="bg-white rounded-3xl shadow-lift border border-gray-100 overflow-hidden animate-slide">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-gray-50 border-b border-gray-100">
+                  <th className="py-4 px-6 font-black text-gray-400 uppercase tracking-widest text-[9px]">Scan ID</th>
+                  <th className="py-4 px-6 font-black text-gray-400 uppercase tracking-widest text-[9px]">Crop Image</th>
+                  <th className="py-4 px-6 font-black text-gray-400 uppercase tracking-widest text-[9px]">Farmer</th>
+                  <th className="py-4 px-6 font-black text-gray-400 uppercase tracking-widest text-[9px]">Crop</th>
+                  <th className="py-4 px-6 font-black text-gray-400 uppercase tracking-widest text-[9px]">Diagnosis</th>
+                  <th className="py-4 px-6 font-black text-gray-400 uppercase tracking-widest text-[9px]">Status</th>
+                  <th className="py-4 px-6 font-black text-gray-400 uppercase tracking-widest text-[9px] text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {requests.map(req => (
+                  <tr key={req.ID} className="border-b border-gray-50 hover:bg-gray-50 transition-all duration-200">
+                    <td className="py-4 px-6 text-gray-500 text-xs font-bold">#{req.ID}</td>
+                    <td className="py-4 px-6">
+                      {req.image_url ? (
+                        <a href={`http://localhost:8080${req.image_url}`} target="_blank" rel="noreferrer" title="Click to view full image">
+                          <img 
+                            src={`http://localhost:8080${req.image_url}`} 
+                            alt="scan thumbnail" 
+                            className="w-14 h-14 rounded-xl object-cover border border-gray-200/60 shadow-sm hover:scale-110 transition-transform duration-300 cursor-pointer"
+                          />
+                        </a>
+                      ) : (
+                        <div className="w-14 h-14 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-center text-2xl shadow-inner">🌾</div>
+                      )}
+                    </td>
+                    <td className="py-4 px-6">
+                      <p className="font-bold text-gray-800 text-sm">{req.user?.name || 'Unknown'}</p>
+                      <p className="text-[10px] text-gray-400 font-semibold">{req.user?.phone || '-'}</p>
+                    </td>
+                    <td className="py-4 px-6">
+                      <div className="flex items-center gap-2">
+                        <span className="text-lg">{req.crop?.emoji || '🌾'}</span>
+                        <div>
+                          <p className="text-sm font-bold text-gray-800">{req.crop?.name || 'Crop'}</p>
+                          <p className="text-[9px] text-primary-600 font-bold uppercase tracking-wider">{new Date(req.CreatedAt).toLocaleDateString()}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-4 px-6">
+                      <p className="text-sm font-black text-gray-900">{req.predicted_disease}</p>
+                      <div className="flex items-center gap-1.5 mt-1">
+                        <div className="w-12 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                          <div className="h-full bg-primary-500" style={{ width: `${req.confidence}%` }}></div>
+                        </div>
+                        <span className="text-[10px] font-black text-primary-700">{req.confidence}%</span>
+                      </div>
+                    </td>
+                    <td className="py-4 px-6">
+                      {req.status === 'detected' && (
+                        <span className="px-2.5 py-1 text-[9px] font-black uppercase rounded-full bg-gray-100 text-gray-600 border border-gray-200">Auto Detected</span>
+                      )}
+                      {req.status === 'expert_needed' && (
+                        <span className="px-2.5 py-1 text-[9px] font-black uppercase rounded-full bg-amber-100 text-amber-700 border border-amber-200">In Consultation</span>
+                      )}
+                      {req.status === 'resolved' && (
+                        <span className="px-2.5 py-1 text-[9px] font-black uppercase rounded-full bg-green-100 text-green-700 border border-green-200">Expert Resolved</span>
+                      )}
+                    </td>
+                    <td className="py-4 px-6 text-right">
+                      <button
+                        onClick={() => handleDeleteScan(req.ID)}
+                        className="bg-red-50 hover:bg-red-100 text-red-600 font-black px-3.5 py-2 rounded-xl text-[10px] uppercase tracking-wider transition-all duration-200 active:scale-95 border border-red-200/40"
+                      >
+                        Delete Scan
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {requests.length === 0 && (
+              <div className="p-12 text-center text-gray-400 font-bold uppercase tracking-widest">No diagnostic scans found.</div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -23,6 +23,7 @@ export const detectAPI = {
   history: () => api.get('/history'),
   expertQueue: () => api.get('/expert/queue'),
   resolve: (id, data) => api.put(`/requests/${id}/resolve`, data),
+  escalate: (id) => api.post(`/requests/${id}/escalate`),
 }
 
 export const marketAPI = {
@@ -31,7 +32,8 @@ export const marketAPI = {
 
 export const getWsUrl = (requestId) => {
   const token = localStorage.getItem('agro_token')
-  return `ws://localhost:8080/ws/chat/${requestId}?token=${token}`
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+  return `${protocol}//${window.location.host}/ws/chat/${requestId}?token=${token}`
 }
 
 export default api
