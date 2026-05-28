@@ -49,6 +49,20 @@ func ChatWS(c *gin.Context) {
 	var user models.User
 	database.DB.First(&user, userID)
 
+	var req models.Request
+	if err := database.DB.First(&req, reqID).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Request not found"})
+		return
+	}
+
+	// Restrict access: only the farmer (owner) or the assigned expert can join
+	if user.ID != req.UserID {
+		if req.ExpertID == nil || *req.ExpertID != user.ID {
+			c.JSON(http.StatusForbidden, gin.H{"error": "Access denied: You are not assigned to this request"})
+			return
+		}
+	}
+
 	conn, err := upgrader.Upgrade(c.Writer, c.Request, nil)
 	if err != nil {
 		log.Println("WS upgrade error:", err)

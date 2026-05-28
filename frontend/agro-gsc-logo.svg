@@ -1,0 +1,39 @@
+<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="wheatGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#fbbf24;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#f59e0b;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#d97706;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Circle background -->
+  <circle cx="100" cy="100" r="95" fill="rgba(15, 23, 42, 0.05)" stroke="#059669" stroke-width="1.5"/>
+  
+  <!-- Left grain head -->
+  <path d="M 70 60 Q 65 90 68 120" fill="none" stroke="url(#wheatGradient)" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="65" cy="70" r="4" fill="#f59e0b"/>
+  <circle cx="63" cy="85" r="4" fill="#fbbf24"/>
+  <circle cx="65" cy="100" r="4" fill="#f59e0b"/>
+  <circle cx="68" cy="115" r="4" fill="#fbbf24"/>
+  
+  <!-- Center grain head (main) -->
+  <path d="M 100 50 L 100 130" fill="none" stroke="url(#wheatGradient)" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="98" cy="65" r="5" fill="#fbbf24"/>
+  <circle cx="102" cy="75" r="5" fill="#f59e0b"/>
+  <circle cx="98" cy="90" r="5" fill="#fbbf24"/>
+  <circle cx="102" cy="105" r="5" fill="#f59e0b"/>
+  <circle cx="98" cy="120" r="5" fill="#fbbf24"/>
+  
+  <!-- Right grain head -->
+  <path d="M 130 60 Q 135 90 132 120" fill="none" stroke="url(#wheatGradient)" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="135" cy="70" r="4" fill="#f59e0b"/>
+  <circle cx="137" cy="85" r="4" fill="#fbbf24"/>
+  <circle cx="135" cy="100" r="4" fill="#f59e0b"/>
+  <circle cx="132" cy="115" r="4" fill="#fbbf24"/>
+  
+  <!-- Stems/leaves at base -->
+  <path d="M 90 140 Q 85 155 90 165" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+  <path d="M 110 140 Q 115 155 110 165" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+  <path d="M 100 140 L 100 170" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+</svg>

@@ -105,12 +105,13 @@ export default function FarmerDashboard() {
                       </div>
                       <div>
                         <p className="font-black text-gray-800 leading-none mb-1.5">{lang === 'en' ? req.predicted_disease : req.bangla_disease}</p>
-                        <p className="text-[10px] text-gray-500 font-medium uppercase tracking-wider">{req.Crop?.name} • {new Date(req.CreatedAt).toLocaleDateString()}</p>
+                        <p className="text-[10px] text-gray-500 font-medium uppercase tracking-wider">{req.crop?.name} • {new Date(req.CreatedAt).toLocaleDateString()}</p>
                       </div>
                     </div>
                     <div className="text-right">
                       {req.status === 'detected' && <span className="badge-detected">Detected</span>}
                       {req.status === 'expert_needed' && <span className="badge-expert">Pending Expert</span>}
+                      {req.status === 'expert_accepted' && <span className="badge-expert !bg-primary-100 !text-primary-800 border !border-primary-300">Expert Assigned</span>}
                       {req.status === 'resolved' && <span className="badge-resolved">Resolved</span>}
                     </div>
                   </div>

@@ -11,8 +11,8 @@ export default function Home() {
       getStarted: "Get Started",
       viewMarket: "View Market Prices",
       stats: [
-        { label: "Farmers Helped", value: "10,000+" },
-        { label: "Diseases Detected", value: "25,000+" },
+        { label: "Farmers Helped", value: "20+" },
+        { label: "Diseases Detected", value: "100+" },
         { label: "Markets Covered", value: "50+" }
       ],
       features: [
@@ -39,13 +39,13 @@ export default function Home() {
       getStarted: "শুরু করুন",
       viewMarket: "বাজার মূল্য দেখুন",
       stats: [
-        { label: "সহায়তা প্রাপ্ত কৃষক", value: "১০,০০০+" },
-        { label: "রোগ শনাক্ত করা হয়েছে", value: "২৫,০০০+" },
+        { label: "সহায়তা প্রাপ্ত কৃষক", value: "২০+" },
+        { label: "রোগ শনাক্ত করা হয়েছে", value: "১০০+" },
         { label: "আওতাভুক্ত বাজার", value: "৫০+" }
       ],
       features: [
         {
-          title: "এআই দিয়ে রোগ শনাক্তকরণ",
+          title: "এআই দিয়ে রোগ শনাক্তকরণ",
           desc: "আপনার ফসলের ছবি আপলোড করুন এবং আমাদের এআই মডেল রোগ শনাক্ত করবে এবং সমাধান দেবে।",
           icon: "🔍"
         },

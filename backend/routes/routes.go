@@ -14,7 +14,7 @@ func SetupRoutes() *gin.Engine {
 	r := gin.Default()
 
 	r.Use(cors.New(cors.Config{
-		AllowOrigins:     []string{"http://localhost:5173", "http://localhost:3000"},
+		AllowOrigins:     []string{"http://localhost:5173", "http://localhost:5174", "http://localhost:3000"},
 		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
 		AllowHeaders:     []string{"Origin", "Content-Type", "Authorization"},
 		AllowCredentials: true,
@@ -34,6 +34,7 @@ func SetupRoutes() *gin.Engine {
 		auth.POST("/login", handlers.Login)
 
 		api.GET("/crops", handlers.GetCrops)
+		api.GET("/diseases", handlers.GetDiseases)
 		api.GET("/market/prices", handlers.GetMarketPrices)
 
 		p := api.Group("/")
@@ -44,6 +45,7 @@ func SetupRoutes() *gin.Engine {
 			p.POST("/detect", handlers.DetectDisease)
 			p.GET("/history", handlers.GetUserHistory)
 			p.GET("/expert/queue", handlers.GetExpertQueue)
+			p.POST("/requests/:id/accept", handlers.AcceptRequest)
 			p.PUT("/requests/:id/resolve", handlers.ResolveRequest)
 			p.POST("/requests/:id/escalate", handlers.EscalateRequest)
 		}

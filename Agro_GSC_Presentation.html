@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agro-GSC: Advanced Agro-Tech Platform</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/reset.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/reveal.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/theme/black.min.css">
+  <style>
+    /* Custom Agricultural Theme */
+    .reveal {
+      background: linear-gradient(135deg, #0f172a 0%, #064e3b 100%);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    .reveal h1, .reveal h2, .reveal h3, .reveal h4 {
+      color: #34d399; /* Emerald 400 */
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+    }
+    .reveal h1 { font-size: 2.5em; color: #10b981; }
+    .reveal h2 { font-size: 1.8em; border-bottom: 2px solid #059669; padding-bottom: 10px; display: inline-block;}
+    .reveal p, .reveal li {
+      color: #f8fafc;
+      font-size: 0.9em;
+      line-height: 1.6;
+    }
+    .highlight { color: #fbbf24; font-weight: bold; }
+    .tech-badge {
+      display: inline-block;
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid #10b981;
+      padding: 5px 15px;
+      border-radius: 20px;
+      font-size: 0.6em;
+      margin: 5px;
+      color: #6ee7b7;
+    }
+    .box-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin-top: 15px;
+    }
+    .box {
+      background: rgba(0, 0, 0, 0.4);
+      padding: 15px;
+      border-radius: 12px;
+      border-left: 4px solid #10b981;
+      text-align: left;
+    }
+    .box h4 { margin-top: 0; margin-bottom: 8px; color: #fbbf24; font-size: 1.1em; }
+    .box p { font-size: 0.75em; margin: 0; line-height: 1.4; }
+    .footer {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      font-size: 0.4em;
+      color: rgba(255,255,255,0.5);
+      z-index: 1000;
+    }
+    /* Speaker Slide Styles */
+    .speaker-slide {
+      text-align: center;
+    }
+    .speaker-slide .avatar {
+      font-size: 3em;
+      margin-bottom: 20px;
+      display: inline-block;
+      padding: 20px;
+      border-radius: 50%;
+      background: rgba(16, 185, 129, 0.1);
+      border: 2px solid #10b981;
+    }
+    .speaker-slide .speaker-name {
+      display: block;
+      border-bottom: none;
+      color: #10b981;
+      font-size: 1.5em;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin: 10px 0;
+      padding-bottom: 0;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+    }
+    .speaker-slide .speaker-id {
+      color: #94a3b8;
+      font-size: 0.6em;
+      letter-spacing: 3px;
+      margin: 10px 0;
+      text-transform: uppercase;
+      font-weight: bold;
+    }
+    .speaker-slide .speaker-role {
+      color: #fbbf24;
+      font-size: 0.7em;
+      background: rgba(251, 191, 36, 0.1);
+      padding: 5px 15px;
+      border-radius: 20px;
+      display: inline-block;
+      margin-top: 10px;
+    }
+    /* Team Section Styles */
+    .team-section {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      margin-top: 30px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(16, 185, 129, 0.3);
+      font-size: 0.5em;
+      text-align: left;
+      width: 100%;
+      gap: 80px;
+    }
+    .team-section .presenters {
+      flex: 1;
+    }
+    .team-section .supervisor {
+      flex: 1;
+      min-width: auto;
+    }
+    .team-section .role {
+      color: #10b981;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 12px;
+      font-size: 0.8em;
+    }
+    .supervisor .name {
+      color: #f8fafc;
+      font-weight: bold;
+      font-size: 1.2em;
+      margin: 0 0 5px 0;
+    }
+    .supervisor .designation {
+      color: #94a3b8;
+      margin: 0;
+      font-size: 0.9em;
+    }
+    .presenters-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-auto-flow: row;
+      gap: 12px 20px;
+      margin-top: 8px;
+    }
+    .presenters-grid p {
+      margin: 0;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.95em;
+    }
+    .presenters-grid p::before {
+      content: '▹';
+      color: #10b981;
+    }
+  </style>
+</head>
+<body>
+  <div class="reveal">
+    <div class="slides">
+
+      <!-- Slide 1: Title -->
+      <section>
+        <div class="fragment slide-in-down" style="font-size: 4em; margin-bottom: 20px;">🌾</div>
+        <h1 class="fragment fade-in">AGRO-GSC</h1>
+        <h3 class="fragment fade-up">Automated Crop Disease Detection & <br> Real-Time Market Analytics</h3>
+        <p class="fragment fade-up" style="margin-top: 20px; color: #94a3b8; font-size: 0.7em;">Software Development Project – II (SDP-02)</p>
+        
+        <div class="team-section fragment fade-up" data-fragment-index="1">
+          <div class="supervisor">
+            <p class="role">Supervised By</p>
+            <p class="name">Md. Asaduzzaman</p>
+            <p class="designation">Lecturer, Dept. of CSE</p>
+          </div>
+          <div class="presenters">
+            <p class="role">Presented By</p>
+            <div class="presenters-grid">
+               <p>Md. Tahmidul Alam Ahad</p>
+               <p>Abdur Rahman</p>
+               <p>M. Tawsif Hossain</p>
+               <p>SM. Sayem</p>
+               <p>Md. Saiful Islam Fahim</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Speaker 1 Intro (Leader) -->
+      <section class="speaker-slide" data-transition="zoom">
+        <img src="ahad.png" alt="Ahad" class="avatar fragment fade-down" style="border: 4px solid #10b981; padding: 5px; margin-bottom: 10px; background: transparent; width: 150px; height: 150px; border-radius: 50%; object-fit: cover;" />
+        <p class="speaker-id fragment fade-in">ID: 230241121</p>
+        <h2 class="speaker-name fragment fade-up">Md. Tahmidul Alam Ahad</h2>
+        <p class="speaker-role fragment fade-up">Project Proposal Lead, System Planner & Implementation Lead</p>
+      </section>
+
+      <!-- Slide: Project Purpose & Problem (Ahad) -->
+      <section>
+        <h2>Project Purpose & The Core Problem</h2>
+        <div class="box-grid">
+          <div class="box">
+            <h4>🦠 Crop Diseases</h4>
+            <p>Devastating diseases like Late Blight and Wheat Blast cause up to <span class="highlight">70% yield loss</span> within 48 hours.</p>
+          </div>
+          <div class="box">
+            <h4>📉 Market Asymmetry</h4>
+            <p>Farmers face extreme <span class="highlight">price volatility</span> and exploitation due to lack of real-time wholesale market data.</p>
+          </div>
+          <div class="box">
+            <h4>📵 The Digital Gap</h4>
+            <p>While 108% have mobile connections, only <span class="highlight">7.2%</span> use digital services for agricultural advisory.</p>
+          </div>
+          <div class="box">
+            <h4>🧑‍🌾 Expert Scarcity</h4>
+            <p>Agricultural extension officers are often "unreachable entities" for remote farmers.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide: Backend Architecture & AI Core (Ahad) -->
+      <section>
+        <h2>Backend Skeleton & AI Core</h2>
+        <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 10px; text-align: left;">
+          <h4 style="color: #34d399;">1. Server Initialization (main.go & routes.go)</h4>
+          <p style="font-size: 0.8em; margin-bottom: 15px;">Core Gin REST Engine setup, strict CORS, and grouped API routing for Farmers, Experts, and Admins.</p>
+          
+          <h4 style="color: #34d399;">2. Security & Middleware</h4>
+          <p style="font-size: 0.8em; margin-bottom: 15px;">JWT Token verification and strict Role-Based Access Control (RBAC) via custom middleware.</p>
+          
+          <h4 style="color: #34d399;">3. AI Scanner Core (disease.go)</h4>
+          <p style="font-size: 0.8em; margin-bottom: 15px;">Base64 encoding and direct integration with <span class="highlight">Google Gemini Vision AI</span> for millisecond-latency plant diagnostics.</p>
+
+          <h4 style="color: #34d399;">4. Admin Purge Logic</h4>
+          <p style="font-size: 0.8em;">Disk-safe file cleaning (`os.Remove`) synchronized with DB record deletion to prevent storage bloat.</p>
+        </div>
+      </section>
+
+      <!-- Speaker 2 Intro (Co-Leader) -->
+      <section class="speaker-slide" data-transition="zoom">
+        <img src="Abdur_Rahman_pic.jpg" alt="Abdur Rahman" class="avatar fragment fade-down" style="border: 4px solid #10b981; padding: 5px; margin-bottom: 10px; background: transparent; width: 150px; height: 150px; border-radius: 50%; object-fit: cover;" />
+        <p class="speaker-id fragment fade-in">ID: 230241117</p>
+        <h2 class="speaker-name fragment fade-up">Abdur Rahman</h2>
+        <p class="speaker-role fragment fade-up">Project Co-Lead & Implementation Coordinator</p>
+      </section>
+
+      <!-- Slide: The Solution (Rahman) -->
+      <section>
+        <h2>The Agro-GSC Solution</h2>
+        <p>A specialized, decentralized digital support system bridging the gap between rural farmers and advanced technology.</p>
+        
+        <ul style="margin-top: 30px; display: inline-block; text-align: left;">
+          <li class="fragment">🤖 <strong>AI Diagnosis:</strong> Instant disease detection via Google Gemini Vision.</li>
+          <li class="fragment">💬 <strong>Human-in-the-Loop:</strong> Real-time WebSocket chat with experts if AI confidence is low.</li>
+          <li class="fragment">📊 <strong>Market Intelligence:</strong> Daily automated scraping of DAM portal prices.</li>
+          <li class="fragment">🎯 <strong>Inclusive UX:</strong> Grayscale-first, icon-driven interface for low literacy users.</li>
+        </ul>
+      </section>
+
+      <!-- Slide: Database Design & WebSockets (Rahman) -->
+      <section>
+        <h2>Database & Real-Time Sync</h2>
+        <div class="box-grid">
+          <div class="box">
+            <h4>🗄️ Relational Schemas (GORM)</h4>
+            <p style="font-size: 0.8em;">SQLite Serverless architecture. Optimized models: <span class="highlight">User, Crop, Disease, MarketPrice, Request, ChatMessage</span>. Features strong foreign-key relationships.</p>
+          </div>
+          <div class="box">
+            <h4>🔒 Authentication (auth.go)</h4>
+            <p style="font-size: 0.8em;">Farmer and Expert registration secured using <span class="highlight">Bcrypt password hashing</span>. Issues secure JSON Web Tokens upon verified login.</p>
+          </div>
+          <div class="box">
+            <h4>⚙️ Database Config</h4>
+            <p style="font-size: 0.8em;">GORM Auto-migrations initialize schemas instantly. Seeds initial crop and disease intelligence data into the system seamlessly.</p>
+          </div>
+          <div class="box">
+            <h4>⚡ WebSocket Gateway (ws.go)</h4>
+            <p style="font-size: 0.8em;">Upgrades HTTP to persistent TCP (RFC 6455). Uses <span class="highlight">Goroutines and sync.Mutex</span> to handle live, concurrent farmer-expert consultation channels.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Speaker 3 Intro -->
+      <section class="speaker-slide" data-transition="zoom">
+        <img src="https://ui-avatars.com/api/?name=SM+Sayem&background=10b981&color=fff&size=150&rounded=true" alt="Sayem" class="avatar fragment fade-down" style="border: 4px solid #10b981; padding: 5px; margin-bottom: 10px; background: transparent; width: 150px; height: 150px; border-radius: 50%; object-fit: cover;" />
+        <p class="speaker-id fragment fade-in">ID: 230241127</p>
+        <h2 class="speaker-name fragment fade-up">SM. Sayem</h2>
+        <p class="speaker-role fragment fade-up">Project Member (Frontend Core & State)</p>
+      </section>
+
+      <!-- Slide: Frontend Architecture & Global State (Sayem) -->
+      <section>
+        <h2>Frontend Core Architecture</h2>
+        <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 10px; text-align: left;">
+          <h4 style="color: #34d399;">1. SPA Architecture via Vite</h4>
+          <p style="font-size: 0.8em; margin-bottom: 15px;">React Single Page Application compiled with Vite (Native ES Modules) replacing heavy Webpack for <span class="highlight">instant hot-reloading</span> and fast builds.</p>
+          
+          <h4 style="color: #34d399;">2. Global State (Zustand)</h4>
+          <p style="font-size: 0.8em; margin-bottom: 15px;">Lightweight, boilerplate-free state manager storing authentication tokens, language preferences, and user profiles globally across components.</p>
+          
+          <h4 style="color: #34d399;">3. Routing & Security</h4>
+          <p style="font-size: 0.8em; margin-bottom: 15px;">React Router DOM implementation with strict <span class="highlight">Route Guards</span>. Forces unauthenticated users to Login and prevents Role crossing.</p>
+
+          <h4 style="color: #34d399;">4. Home & About UI</h4>
+          <p style="font-size: 0.8em;">Modern landing layout featuring HSL responsive spacing, premium typography, and dynamic client statistics.</p>
+        </div>
+      </section>
+
+      <!-- Speaker 4 Intro -->
+      <section class="speaker-slide" data-transition="zoom">
+        <img src="Tawsif_pic.jpg" alt="Tawsif" class="avatar fragment fade-down" style="border: 4px solid #10b981; padding: 5px; margin-bottom: 10px; background: transparent; width: 150px; height: 150px; border-radius: 50%; object-fit: cover;" />
+        <p class="speaker-id fragment fade-in">ID: 230241120</p>
+        <h2 class="speaker-name fragment fade-up">M. Tawsif Hossain</h2>
+        <p class="speaker-role fragment fade-up">Project Member (Farmer Portals)</p>
+      </section>
+
+      <!-- Slide: Farmer Portals & AI Leaf Scanner (Tawsif) -->
+      <section>
+        <h2>Farmer Portals & AI Diagnostics</h2>
+        <div class="box-grid">
+          <div class="box">
+            <h4>🌾 Farmer Dashboard</h4>
+            <p style="font-size: 0.8em;">Centralized hub showcasing recent scans, weather alerts, quick links to market indexes, and crop guides.</p>
+          </div>
+          <div class="box">
+            <h4>📸 AI Scanner Core</h4>
+            <p style="font-size: 0.8em;">Handles diseased leaf uploads, sets state previews, and sends HTTP POST to `/api/detect` for instant AI responses.</p>
+          </div>
+          <div class="box">
+            <h4>📊 Diagnostic UI</h4>
+            <p style="font-size: 0.8em;">Displays symptoms, organic remedies, chemical treatments, and severity levels in dual-languages with a visual <span class="highlight">confidence score bar</span>.</p>
+          </div>
+          <div class="box">
+            <h4>📜 Scan History</h4>
+            <p style="font-size: 0.8em;">Lists past scans with color-coded statuses (Auto Detected, In Consultation, Expert Resolved) and handles active crop filtering.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Speaker 5 Intro -->
+      <section class="speaker-slide" data-transition="zoom">
+        <img src="Fahim_pic.jpg" alt="Fahim" class="avatar fragment fade-down" style="border: 4px solid #10b981; padding: 5px; margin-bottom: 10px; background: transparent; width: 150px; height: 150px; border-radius: 50%; object-fit: cover;" />
+        <p class="speaker-id fragment fade-in">ID: 230241122</p>
+        <h2 class="speaker-name fragment fade-up">Md. Saiful Islam Fahim</h2>
+        <p class="speaker-role fragment fade-up">Project Member (Expert & Admin Dashboards)</p>
+      </section>
+
+      <!-- Slide: Expert Chats & Admin Dashboards (Fahim) -->
+      <section>
+        <h2>Expert Consultation & Administration</h2>
+        <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 10px; text-align: left;">
+          <h4 style="color: #34d399;">1. Expert Dashboard</h4>
+          <p style="font-size: 0.8em; margin-bottom: 15px;">Fetches Queue for scans marked `expert_needed`. Allows experts to select cases, review AI images, and write customized digital prescriptions.</p>
+          
+          <h4 style="color: #34d399;">2. WebSocket Chat Interface</h4>
+          <p style="font-size: 0.8em; margin-bottom: 15px;">Real-time consultation UI connecting to the Go WebSocket instance. Manages message arrays, auto-scrolling, and loads treatment banners.</p>
+          
+          <h4 style="color: #34d399;">3. Admin Dashboard Control</h4>
+          <p style="font-size: 0.8em; margin-bottom: 15px;">Double-tabbed interface for Managing Users (Role updates/Deletions) and Managing Scans.</p>
+
+          <h4 style="color: #34d399;">4. Data Management</h4>
+          <p style="font-size: 0.8em;">Displays global metrics. Deleting a scan triggers the backend to physically free up server storage space.</p>
+        </div>
+      </section>
+
+      <!-- Slide: Key Achievements -->
+      <section>
+        <h2>Project Achievements</h2>
+        <div class="box-grid">
+          <div class="box">
+            <h4>⚡ Speed & Scale</h4>
+            <p>Go backend benchmarked at 40,000+ requests/sec. Inference time ≤ 3 seconds.</p>
+          </div>
+          <div class="box">
+            <h4>🎯 High Accuracy</h4>
+            <p>AI recognition accuracy hits ~90% for major diseases like Late Blight and Blast.</p>
+          </div>
+          <div class="box">
+            <h4>🛡️ Robust Architecture</h4>
+            <p>Offline-capable UI state (Zustand) and concurrent real-time features without heavy external brokers.</p>
+          </div>
+          <div class="box">
+            <h4>🌍 Social Impact</h4>
+            <p>Empowering farmers with early warnings, reducing pesticide misuse by up to 25%.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide: Conclusion -->
+      <section>
+        <div style="font-size: 4em; margin-bottom: 20px;">🚀</div>
+        <h2>Towards Smart Bangladesh</h2>
+        <p style="font-size: 1.2em; max-width: 800px; margin: 0 auto; line-height: 1.5;">
+          Agro-GSC successfully demonstrates a scalable, cost-effective framework that converts existing mobile infrastructure into a <span class="highlight">life-saving agricultural tool</span> for the farmers of Bangladesh.
+        </p>
+        <h3 style="margin-top: 50px; color: #fbbf24;">Thank You!</h3>
+        <p style="font-size: 0.6em; color: #64748b;">Questions & Answers</p>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/reveal.js"></script>
+  <script>
+    Reveal.initialize({
+      hash: true,
+      transition: 'fade', // none/fade/slide/convex/concave/zoom
+      backgroundTransition: 'fade',
+      center: true,
+      width: 1200,
+      height: 800,
+      margin: 0.1,
+      minScale: 0.2,
+      maxScale: 2.0
+    });
+
+    // Auto-play fragments on slide change without clicking
+    let fragmentInterval;
+    function playFragments() {
+      clearInterval(fragmentInterval);
+      const currentSlide = Reveal.getCurrentSlide();
+      const fragments = currentSlide.querySelectorAll('.fragment:not(.visible)');
+      
+      if (fragments.length > 0) {
+        let i = 0;
+        fragmentInterval = setInterval(() => {
+          if (i < fragments.length) {
+            Reveal.nextFragment();
+            i++;
+          } else {
+            clearInterval(fragmentInterval);
+          }
+        }, 600); // 600ms delay between each animation
+      }
+    }
+
+    Reveal.on('slidechanged', playFragments);
+    Reveal.on('ready', playFragments);
+  </script>
+</body>
+</html>

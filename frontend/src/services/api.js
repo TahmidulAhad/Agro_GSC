@@ -16,14 +16,25 @@ export const authAPI = {
 
 export const cropAPI = {
   getAll: () => api.get('/crops'),
+  getDiseases: () => api.get('/diseases'),
+}
+
+export const diseaseAPI = {
+  getAll: () => api.get('/diseases'),
 }
 
 export const detectAPI = {
   detect: (formData) => api.post('/detect', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
   history: () => api.get('/history'),
   expertQueue: () => api.get('/expert/queue'),
+  accept: (id) => api.post(`/requests/${id}/accept`),
   resolve: (id, data) => api.put(`/requests/${id}/resolve`, data),
   escalate: (id) => api.post(`/requests/${id}/escalate`),
+}
+
+export const requestAPI = {
+  getUserRequests: () => api.get('/history'),
+  getExpertRequests: () => api.get('/expert/queue'),
 }
 
 export const marketAPI = {

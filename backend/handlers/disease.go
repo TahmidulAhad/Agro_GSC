@@ -143,15 +143,25 @@ RULES:
 	jsonBody, _ := json.Marshal(reqBody)
 	url := fmt.Sprintf("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=%s", apiKey)
 
-	resp, err := http.Post(url, "application/json", bytes.NewBuffer(jsonBody))
-	if err != nil {
-		return nil, fmt.Errorf("gemini API request failed: %w", err)
-	}
-	defer resp.Body.Close()
+	var respBody []byte
+	maxRetries := 3
+	for attempt := 0; attempt < maxRetries; attempt++ {
+		resp, err := http.Post(url, "application/json", bytes.NewBuffer(jsonBody))
+		if err != nil {
+			return nil, fmt.Errorf("gemini API request failed: %w", err)
+		}
+		respBody, _ = io.ReadAll(resp.Body)
+		resp.Body.Close()
 
-	respBody, _ := io.ReadAll(resp.Body)
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("gemini API error %d: %s", resp.StatusCode, string(respBody))
+		if resp.StatusCode == 429 && attempt < maxRetries-1 {
+			// Rate limited — wait and retry
+			time.Sleep(time.Duration((attempt+1)*5) * time.Second)
+			continue
+		}
+		if resp.StatusCode != http.StatusOK {
+			return nil, fmt.Errorf("gemini API error %d: %s", resp.StatusCode, string(respBody))
+		}
+		break
 	}
 
 	var gemResp geminiResponse
@@ -215,9 +225,31 @@ func DetectDisease(c *gin.Context) {
 	// ── Call Gemini Vision AI ──
 	aiResult, err := analyzeWithGemini(fname)
 	if err != nil {
-		os.Remove(fname)
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"error": "AI analysis failed: " + err.Error() + ". Make sure GEMINI_API_KEY is set.",
+		// AI failed - auto-escalate to expert queue instead of rejecting
+		errorMsg := "AI Service temporarily unavailable"
+
+		dbReq := models.Request{
+			UserID:           userID,
+			CropID:           cropID,
+			ImageURL:         imageURL,
+			PredictedDisease: "AI Analysis Error - Requires Expert Review",
+			BanglaDisease:    "এআই বিশ্লেষণ ত্রুটি - বিশেষজ্ঞ পর্যালোচনা প্রয়োজন",
+			Confidence:       0,
+			Treatment:        "An agricultural expert will review your image and provide personalized guidance.",
+			Status:           "expert_needed",
+		}
+		database.DB.Create(&dbReq)
+		database.DB.Preload("Crop").First(&dbReq, dbReq.ID)
+
+		c.JSON(http.StatusOK, gin.H{
+			"status":              "expert_needed",
+			"forwarded_to_expert": true,
+			"request":             dbReq,
+			"message":             errorMsg,
+			"bangla_message":      "এআই সেবা সাময়িকভাবে উপলব্ধ নেই। একজন কৃষি বিশেষজ্ঞ আপনার ছবি পর্যালোচনা করবেন এবং ব্যক্তিগতকৃত নির্দেশনা প্রদান করবেন।",
+			"reason":              "AI service error",
+			"error_details":       err.Error(),
+			"is_ai_error":         true,
 		})
 		return
 	}
@@ -319,18 +351,43 @@ func DetectDisease(c *gin.Context) {
 func GetUserHistory(c *gin.Context) {
 	userID := c.GetUint("userID")
 	var reqs []models.Request
-	database.DB.Preload("Crop").Where("user_id = ?", userID).Order("created_at desc").Find(&reqs)
+	database.DB.Preload("Crop").Preload("User").Where("user_id = ?", userID).Order("created_at desc").Find(&reqs)
 	c.JSON(http.StatusOK, gin.H{"requests": reqs})
 }
 
+// GetExpertQueue returns only unassigned expert_needed requests
 func GetExpertQueue(c *gin.Context) {
 	var reqs []models.Request
 	database.DB.Preload("Crop").Preload("User").
-		Where("status = ?", "expert_needed").
+		Where("status = ? AND expert_id IS NULL", "expert_needed").
 		Order("created_at desc").Find(&reqs)
 	c.JSON(http.StatusOK, gin.H{"requests": reqs})
 }
 
+// AcceptRequest allows an expert to claim a request
+func AcceptRequest(c *gin.Context) {
+	expertID := c.GetUint("userID")
+	id := c.Param("id")
+
+	var req models.Request
+	if err := database.DB.Where("id = ? AND status = ? AND expert_id IS NULL", id, "expert_needed").First(&req).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Request not available (may already be accepted)"})
+		return
+	}
+
+	// Mark as accepted and assign to this expert
+	if err := database.DB.Model(&req).Updates(map[string]interface{}{
+		"status":    "expert_accepted",
+		"expert_id": expertID,
+	}).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to accept request"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "Request accepted", "request": req})
+}
+
+// ResolveRequest allows ONLY the assigned expert to resolve a request
 func ResolveRequest(c *gin.Context) {
 	expertID := c.GetUint("userID")
 	id := c.Param("id")
@@ -339,9 +396,23 @@ func ResolveRequest(c *gin.Context) {
 		Treatment   string `json:"treatment"`
 	}
 	c.ShouldBindJSON(&input)
-	database.DB.Model(&models.Request{}).Where("id = ?", id).Updates(map[string]interface{}{
-		"status": "resolved", "expert_id": expertID,
-		"expert_notes": input.ExpertNotes, "treatment": input.Treatment,
+
+	// Verify expert is the one assigned to this request
+	var req models.Request
+	if err := database.DB.Where("id = ?", id).First(&req).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Request not found"})
+		return
+	}
+
+	if req.ExpertID == nil || *req.ExpertID != expertID {
+		c.JSON(http.StatusForbidden, gin.H{"error": "You are not assigned to this request"})
+		return
+	}
+
+	database.DB.Model(&req).Updates(map[string]interface{}{
+		"status":       "resolved",
+		"expert_notes": input.ExpertNotes,
+		"treatment":    input.Treatment,
 	})
 	c.JSON(http.StatusOK, gin.H{"message": "Request resolved"})
 }
@@ -400,4 +471,14 @@ func AdminDeleteRequest(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "Request deleted successfully"})
+}
+
+// GetDiseases retrieves all diseases from the database with their associated crops
+func GetDiseases(c *gin.Context) {
+	var diseases []models.Disease
+	if err := database.DB.Preload("Crop").Order("name").Find(&diseases).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch diseases"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"diseases": diseases})
 }

@@ -6,6 +6,7 @@ export default function AdminDashboard() {
   const [users, setUsers] = useState([])
   const [requests, setRequests] = useState([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
   const [activeTab, setActiveTab] = useState('users') // 'users' or 'scans'
 
   const fetchUsers = async () => {
@@ -14,9 +15,15 @@ export default function AdminDashboard() {
         headers: { 'Authorization': `Bearer ${token}` }
       })
       const data = await res.json()
-      if (res.ok) setUsers(data.users)
+      console.log('Users API Response:', { status: res.status, data })
+      if (res.ok) {
+        setUsers(data.users || [])
+      } else {
+        setError(`Users API Error: ${res.status} - ${data.error}`)
+      }
     } catch (err) {
-      console.error(err)
+      console.error('Fetch Users Error:', err)
+      setError(`Failed to fetch users: ${err.message}`)
     }
   }
 
@@ -26,14 +33,21 @@ export default function AdminDashboard() {
         headers: { 'Authorization': `Bearer ${token}` }
       })
       const data = await res.json()
-      if (res.ok) setRequests(data.requests)
+      console.log('Requests API Response:', { status: res.status, data })
+      if (res.ok) {
+        setRequests(data.requests || [])
+      } else {
+        setError(`Requests API Error: ${res.status} - ${data.error}`)
+      }
     } catch (err) {
-      console.error(err)
+      console.error('Fetch Requests Error:', err)
+      setError(`Failed to fetch requests: ${err.message}`)
     }
   }
 
   const loadData = async () => {
     setLoading(true)
+    setError(null)
     await Promise.all([fetchUsers(), fetchRequests()])
     setLoading(false)
   }
@@ -92,6 +106,8 @@ export default function AdminDashboard() {
 
   if (loading) return <div className="p-8 text-center text-gray-500 font-bold uppercase tracking-widest animate-pulse">Loading Admin Data...</div>
 
+  if (error) return <div className="p-8 text-center text-red-600 font-bold uppercase tracking-widest bg-red-50 rounded-lg m-8">⚠️ {error}</div>
+
   return (
     <div className="max-w-7xl mx-auto mt-8 p-6 animate-fade">
       {/* Premium Dashboard Header */}
@@ -116,7 +132,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* Tabs Selection Bar */}
-      <div className="flex gap-4 bg-gray-100 p-1.5 rounded-2xl border border-gray-200/50 mb-8 max-w-md">
+      <div className="flex gap-4 bg-gray-100 p-1.5 rounded-2xl border border-gray-200/50 mb-8 max-w-2xl">
         <button
           onClick={() => setActiveTab('users')}
           className={`flex-1 flex items-center justify-center gap-2 py-3 text-xs font-black uppercase tracking-wider rounded-xl transition-all duration-300 ${
@@ -134,6 +150,15 @@ export default function AdminDashboard() {
         >
           <span>📸</span>
           <span>Manage Scans</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('experts')}
+          className={`flex-1 flex items-center justify-center gap-2 py-3 text-xs font-black uppercase tracking-wider rounded-xl transition-all duration-300 ${
+            activeTab === 'experts' ? 'bg-primary-600 text-white shadow-md' : 'text-gray-500 hover:text-gray-800'
+          }`}
+        >
+          <span>👨‍🔬</span>
+          <span>Expert Stats</span>
         </button>
       </div>
 
@@ -273,6 +298,49 @@ export default function AdminDashboard() {
             </table>
             {requests.length === 0 && (
               <div className="p-12 text-center text-gray-400 font-bold uppercase tracking-widest">No diagnostic scans found.</div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Tab Contents: Experts */}
+      {activeTab === 'experts' && (
+        <div className="bg-white rounded-3xl shadow-lift border border-gray-100 overflow-hidden animate-slide p-6">
+          <h2 className="text-lg font-black text-gray-900 mb-6 uppercase tracking-widest">Expert Performance Overview</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {users.filter(u => u.role === 'expert').map(expert => {
+               const expertRequests = requests.filter(r => (r.expert_id === expert.ID || r.ExpertID === expert.ID));
+               const resolved = expertRequests.filter(r => r.status === 'resolved').length;
+               const ongoing = expertRequests.filter(r => r.status === 'expert_accepted').length;
+               
+               return (
+                 <div key={expert.ID} className="bg-gray-50 rounded-2xl p-6 border border-gray-100 hover:border-primary-300 transition-all shadow-sm">
+                   <div className="flex items-center gap-4 mb-4">
+                     <div className="w-12 h-12 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center font-black text-xl">👨‍🔬</div>
+                     <div>
+                       <p className="font-black text-gray-900 text-lg">{expert.name}</p>
+                       <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">{expert.phone}</p>
+                     </div>
+                   </div>
+                   <div className="grid grid-cols-2 gap-4">
+                     <div className="bg-white rounded-xl p-3 border border-gray-200 text-center shadow-sm">
+                       <p className="text-[9px] text-gray-400 font-black uppercase tracking-widest mb-1">Resolved</p>
+                       <p className="text-2xl font-black text-green-600">{resolved}</p>
+                     </div>
+                     <div className="bg-white rounded-xl p-3 border border-gray-200 text-center shadow-sm">
+                       <p className="text-[9px] text-gray-400 font-black uppercase tracking-widest mb-1">Ongoing</p>
+                       <p className="text-2xl font-black text-amber-500">{ongoing}</p>
+                     </div>
+                   </div>
+                   <div className="mt-4 pt-4 border-t border-gray-200 flex justify-between items-center">
+                      <p className="text-[10px] text-gray-400 font-black uppercase tracking-widest">Total Handled</p>
+                      <p className="font-black text-primary-700 text-lg">{resolved + ongoing}</p>
+                   </div>
+                 </div>
+               )
+            })}
+            {users.filter(u => u.role === 'expert').length === 0 && (
+              <div className="col-span-full p-12 text-center text-gray-400 font-bold uppercase tracking-widest">No experts registered yet.</div>
             )}
           </div>
         </div>

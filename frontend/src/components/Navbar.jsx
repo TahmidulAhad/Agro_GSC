@@ -13,10 +13,10 @@ export default function Navbar() {
   )
 
   return (
-    <nav className="bg-white border-b border-gray-100 sticky top-0 z-50 shadow-sm">
+    <nav className="bg-white border-b border-gray-100 sticky top-0 z-50 shadow-sm print:hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
         <Link to="/" className="flex items-center gap-2.5">
-          <span className="text-2xl">🌾</span>
+          <span className="text-3xl">🌾</span>
           <div>
             <span className="font-black text-primary-800 text-lg leading-none">Agro-GSC</span>
             <p className="text-[10px] text-primary-600 font-medium leading-none">AI Agro-Tech Platform</p>
@@ -25,6 +25,7 @@ export default function Navbar() {
 
         <div className="hidden md:flex items-center gap-6">
           {navLink('/', lang === 'en' ? 'Home' : 'হোম')}
+          {navLink('/diseases', lang === 'en' ? 'Disease Library' : 'রোগ তথ্যকোষ')}
           {navLink('/market', lang === 'en' ? 'Market Prices' : 'বাজার মূল্য')}
           {navLink('/about', lang === 'en' ? 'About' : 'সম্পর্কে')}
           {user && user.role !== 'admin' && navLink(user.role === 'expert' ? '/expert' : '/dashboard', lang === 'en' ? 'Dashboard' : 'ড্যাশবোর্ড')}

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { detectAPI, getWsUrl } from '../services/api'
 import useStore from '../store/useStore'
+import { useNavigate } from 'react-router-dom'
 
 export default function ExpertDashboard() {
   const [queue, setQueue] = useState([])
@@ -9,31 +10,74 @@ export default function ExpertDashboard() {
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(true)
   const { user, lang } = useStore()
+  const navigate = useNavigate()
   const ws = useRef(null)
   const chatEndRef = useRef(null)
 
   useEffect(() => {
-    detectAPI.expertQueue().then(res => {
-      setQueue(res.data.requests)
-      setLoading(false)
-    }).catch(err => {
-      console.error(err)
-      setLoading(false)
-    })
+      let mounted = true
+      const load = async () => {
+         try {
+            const res = await detectAPI.expertQueue()
+            if (!mounted) return
+            setQueue(res.data.requests)
+         } catch (err) {
+            console.error(err)
+         } finally {
+            if (mounted) setLoading(false)
+         }
+      }
+      load()
+      // Poll for new requests every 10s and notify
+      let prevCount = 0
+      const poll = setInterval(async () => {
+         try {
+            const res = await detectAPI.expertQueue()
+            const newReqs = res.data.requests || []
+            if (newReqs.length > (prevCount || queue.length)) {
+               // new request arrived
+               const n = newReqs[0]
+               try {
+                  if (Notification.permission === 'granted') {
+                     new Notification('New Expert Request', { body: `${n.predicted_disease} from ${n.user?.name || 'Farmer'}` })
+                  } else if (Notification.permission !== 'denied') {
+                     Notification.requestPermission().then(permission => {
+                        if (permission === 'granted') new Notification('New Expert Request', { body: `${n.predicted_disease} from ${n.user?.name || 'Farmer'}` })
+                     })
+                  }
+               } catch (e) {
+                  console.log('Notification failed', e)
+               }
+            }
+            prevCount = newReqs.length
+            if (mounted) setQueue(newReqs)
+         } catch (e) {
+            console.error('Polling error', e)
+         }
+      }, 10000)
+
+      return () => { mounted = false; clearInterval(poll) }
   }, [])
 
   useEffect(() => {
-    if (selectedReq) {
-      setMessages([])
-      ws.current = new WebSocket(getWsUrl(selectedReq.ID))
-      ws.current.onmessage = (e) => {
-        const data = JSON.parse(e.data)
-        if (data.type === 'message' || data.type === 'history') {
-          setMessages(prev => [...prev, data])
-        }
+      if (selectedReq) {
+         // If the request is assigned to another expert, do not open WS
+         const assignedId = Number(selectedReq.expert_id || selectedReq.ExpertID || 0)
+         const myId = Number(user?.ID || user?.id || 0)
+         if (assignedId && assignedId !== myId) {
+            setMessages([])
+            return
+         }
+         setMessages([])
+         ws.current = new WebSocket(getWsUrl(selectedReq.ID))
+         ws.current.onmessage = (e) => {
+            const data = JSON.parse(e.data)
+            if (data.type === 'message' || data.type === 'history') {
+               setMessages(prev => [...prev, data])
+            }
+         }
+         return () => ws.current?.close()
       }
-      return () => ws.current?.close()
-    }
   }, [selectedReq])
 
   useEffect(() => {
@@ -62,6 +106,20 @@ export default function ExpertDashboard() {
       alert("Failed to resolve.")
     }
   }
+
+   const acceptRequest = async (req) => {
+      try {
+         const res = await detectAPI.accept(req.ID)
+         // remove from queue and mark as assigned locally
+         setQueue(prev => prev.filter(q => q.ID !== req.ID))
+         const myId = Number(user?.ID || user?.id || 0)
+         setSelectedReq({ ...req, expert_id: myId, status: 'expert_accepted' })
+         alert('Request accepted. You may now consult with the farmer.')
+      } catch (err) {
+         console.error('Accept error', err)
+         alert(err.response?.data?.error || 'Failed to accept request')
+      }
+   }
 
   const t = {
     en: {
@@ -106,19 +164,26 @@ export default function ExpertDashboard() {
            <h2 className="text-xs font-black text-gray-400 uppercase tracking-widest px-2">{t.queue}</h2>
            <div className="space-y-3 overflow-y-auto max-h-[65vh] pr-2 custom-scrollbar">
               {loading ? [1,2,3].map(i => <div key={i} className="h-24 bg-gray-100 animate-pulse rounded-2xl"></div>) : 
-                 queue.length > 0 ? queue.map((req) => (
-                    <div 
-                      key={req.ID} 
-                      onClick={() => setSelectedReq(req)}
-                      className={`p-4 rounded-2xl border cursor-pointer transition-all ${selectedReq?.ID === req.ID ? 'border-primary-600 bg-primary-50 shadow-md' : 'bg-white border-gray-100 hover:border-primary-200'}`}
-                    >
+                         queue.length > 0 ? queue.map((req) => (
+                              <div 
+                                 key={req.ID} 
+                                 onClick={() => setSelectedReq(req)}
+                                 className={`p-4 rounded-2xl border cursor-pointer transition-all ${selectedReq?.ID === req.ID ? 'border-primary-600 bg-primary-50 shadow-md' : 'bg-white border-gray-100 hover:border-primary-200'}`}
+                              >
                        <div className="flex justify-between items-start mb-2">
                           <p className="font-black text-gray-800 text-sm leading-none">{lang === 'en' ? req.predicted_disease : req.bangla_disease}</p>
                           <span className="text-[10px] font-black text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">{req.confidence}%</span>
                        </div>
                        <div className="flex items-center justify-between text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                          <span>👤 {req.User?.name}</span>
+                          <span>👤 {req.user?.name}</span>
                           <span>🕒 {new Date(req.CreatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                       </div>
+                       <div className="mt-3 flex items-center gap-2">
+                          {!req.expert_id ? (
+                            <button onClick={(e) => { e.stopPropagation(); acceptRequest(req) }} className="btn-primary !py-1 px-3 text-[10px] font-black uppercase">Accept</button>
+                          ) : (
+                            <span className="text-[10px] font-black uppercase px-2 py-1 rounded-full bg-gray-100">Assigned</span>
+                          )}
                        </div>
                     </div>
                  )) : (
@@ -130,7 +195,7 @@ export default function ExpertDashboard() {
 
         {/* Workspace Side */}
         <div className="lg:col-span-8">
-           {selectedReq ? (
+                {selectedReq ? (
               <div className="h-full flex flex-col gap-6">
                  {/* Top Summary */}
                  <div className="card !p-6 flex flex-col md:flex-row items-center gap-6 animate-slide">
@@ -138,19 +203,26 @@ export default function ExpertDashboard() {
                     <div className="flex-1 grid grid-cols-2 md:grid-cols-4 gap-4 w-full">
                        <div>
                           <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{t.patient}</p>
-                          <p className="text-sm font-bold">{selectedReq.User?.name}</p>
+                          <p className="text-sm font-bold">{selectedReq.user?.name}</p>
                        </div>
                        <div>
                           <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{t.crop}</p>
-                          <p className="text-sm font-bold">{selectedReq.Crop?.name}</p>
+                          <p className="text-sm font-bold">{selectedReq.crop?.name}</p>
                        </div>
                        <div>
                           <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{t.disease}</p>
                           <p className="text-xs font-bold text-primary-700">{selectedReq.predicted_disease}</p>
                        </div>
-                       <div className="flex flex-col justify-center">
-                          <button onClick={resolveRequest} className="btn-amber !py-2 !text-[10px] font-black uppercase tracking-widest">{t.resolve}</button>
-                       </div>
+                                  <div className="flex flex-col justify-center">
+                                       {
+                                          // If assigned to another expert, show locked state
+                                          (Number(selectedReq.expert_id || selectedReq.ExpertID || 0) && Number(user?.ID || user?.id || 0) !== Number(selectedReq.expert_id || selectedReq.ExpertID || 0)) ? (
+                                             <span className="text-xs font-black text-red-600">Assigned to another expert</span>
+                                          ) : (
+                                             <button onClick={resolveRequest} className="btn-amber !py-2 !text-[10px] font-black uppercase tracking-widest">{t.resolve}</button>
+                                          )
+                                       }
+                                  </div>
                     </div>
                  </div>
 
@@ -160,6 +232,13 @@ export default function ExpertDashboard() {
                        <h3 className="text-xs font-black text-gray-500 uppercase tracking-widest flex items-center gap-2">
                           <span className="w-2 h-2 rounded-full bg-green-500"></span> {t.chat}
                        </h3>
+                                  <button 
+                                     onClick={() => navigate(`/chat/${selectedReq.ID}`)}
+                                     disabled={Number(selectedReq.expert_id || selectedReq.ExpertID || 0) && Number(selectedReq.expert_id || selectedReq.ExpertID || 0) !== Number(user?.ID || user?.id || 0)}
+                                     className="text-[10px] font-black bg-primary-600 text-white px-3 py-1.5 rounded-lg hover:bg-primary-700 transition uppercase disabled:opacity-50"
+                                  >
+                                     💬 Full Screen
+                                  </button>
                     </div>
 
                     <div className="flex-1 overflow-y-auto p-6 space-y-4 max-h-[40vh]">
@@ -184,6 +263,7 @@ export default function ExpertDashboard() {
                          placeholder={lang === 'en' ? 'Type advice here...' : 'পরামর্শ লিখুন...'} 
                          value={input}
                          onChange={(e) => setInput(e.target.value)}
+                        disabled={Number(selectedReq.expert_id || selectedReq.ExpertID || 0) && Number(selectedReq.expert_id || selectedReq.ExpertID || 0) !== Number(user?.ID || user?.id || 0)}
                        />
                        <button type="submit" className="btn-primary !px-6 !py-4 font-black tracking-widest uppercase text-xs">{t.send}</button>
                     </form>

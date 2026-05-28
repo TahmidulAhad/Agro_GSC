@@ -55,3 +55,113 @@
   backdrop-filter: blur(10px);
   border: 1px solid rgba(255,255,255,0.15);
 }
+
+@media print {
+  body {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+/* Print Optimization - Professional Prescription Document */
+@media print {
+  * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  body {
+    background: white;
+    margin: 0;
+    padding: 0;
+  }
+
+  @page {
+    size: A4;
+    margin: 0.5in;
+  }
+
+  /* Hide all UI elements when printing */
+  nav.print\:hidden,
+  footer.print\:hidden,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  /* Show only printable prescription */
+  .print\:block {
+    display: block !important;
+  }
+
+  /* Prescription document styling */
+  .prescription-document {
+    page-break-inside: avoid;
+    background: white;
+    color: #111827;
+  }
+
+  .prescription-section {
+    page-break-inside: avoid;
+    margin-bottom: 1.5rem;
+  }
+
+  /* Headers maintain color during print */
+  .prescription-header {
+    background: linear-gradient(135deg, #0f3d20 0%, #1e5c3e 40%, #2d7a52 70%, #1a5c3a 100%);
+    color: white;
+    padding: 1.5rem;
+    border-radius: 0.5rem;
+  }
+
+  /* Severity badges */
+  .badge-high {
+    background-color: #fecaca !important;
+    color: #7f1d1d !important;
+    border: 1px solid #fca5a5 !important;
+  }
+
+  .badge-medium {
+    background-color: #fed7aa !important;
+    color: #92400e !important;
+    border: 1px solid #fdba74 !important;
+  }
+
+  .badge-low {
+    background-color: #dcfce7 !important;
+    color: #166534 !important;
+    border: 1px solid #bbf7d0 !important;
+  }
+
+  /* Print-optimized layout */
+  .print-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  /* Hide scrollbars */
+  ::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Maintain image quality */
+  img {
+    max-width: 100%;
+    page-break-inside: avoid;
+  }
+
+  /* Remove box shadows for cleaner print */
+  .shadow-lift,
+  .shadow-card,
+  .shadow-md,
+  .shadow-sm {
+    box-shadow: none !important;
+  }
+
+  /* Maintain borders */
+  .border,
+  .border-primary-100,
+  .border-gray-100 {
+    border: 1px solid #d1d5db !important;
+  }
+}
