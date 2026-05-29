@@ -84,7 +84,7 @@ export default function History() {
                   {req.image_url ? (
                     <img src={req.image_url} alt="scan" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-4xl">🌾</div>
+                    <div className="w-full h-full flex items-center justify-center text-4xl">🌱</div>
                   )}
                </div>
                
@@ -98,7 +98,7 @@ export default function History() {
                   <div className="space-y-1">
                      <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{t.tableCrop}</p>
                      <div className="flex items-center gap-2">
-                        <span className="text-xl">{req.Crop?.emoji || '🌾'}</span>
+                        <span className="text-xl">{req.Crop?.emoji || '🌱'}</span>
                         <p className="text-sm font-black text-gray-900">{req.Crop?.name}</p>
                      </div>
                   </div>

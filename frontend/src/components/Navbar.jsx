@@ -16,10 +16,10 @@ export default function Navbar() {
     <nav className="bg-white border-b border-gray-100 sticky top-0 z-50 shadow-sm print:hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
         <Link to="/" className="flex items-center gap-2.5">
-          <span className="text-3xl">🌾</span>
+          <span className="text-3xl">🌱</span>
           <div>
-            <span className="font-black text-primary-800 text-lg leading-none">Agro-GSC</span>
-            <p className="text-[10px] text-primary-600 font-medium leading-none">AI Agro-Tech Platform</p>
+            <span className="font-black text-primary-800 text-lg leading-none tracking-wider">AGRO-GSC</span>
+            <p className="text-[10px] text-primary-600 font-bold leading-none tracking-wide uppercase">AI Agro-Tech Platform</p>
           </div>
         </Link>
 

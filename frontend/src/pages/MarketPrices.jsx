@@ -108,7 +108,7 @@ export default function MarketPrices() {
                 <tr key={i} className="hover:bg-primary-50 transition border-l-4 border-transparent hover:border-primary-600">
                   <td className="px-8 py-5">
                     <div className="flex items-center gap-4">
-                      <span className="text-2xl">{p.crop?.emoji || '🌾'}</span>
+                      <span className="text-2xl">{p.crop?.emoji || '🌱'}</span>
                       <div>
                         <p className="font-extrabold text-gray-900">{lang === 'en' ? p.crop?.name?.split(' (')[0] : p.crop?.name?.split('(')[1].replace(')', '')}</p>
                         <p className="text-[10px] font-black text-primary-600 uppercase italic leading-none mt-1">{t.unit}</p>

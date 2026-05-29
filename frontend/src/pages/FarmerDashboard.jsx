@@ -101,7 +101,7 @@ export default function FarmerDashboard() {
                   <div key={req.ID} className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between hover:border-primary-200 transition">
                     <div className="flex items-center gap-4">
                       <div className="w-12 h-12 rounded-xl bg-primary-50 flex items-center justify-center text-xl overflow-hidden border border-primary-100">
-                        {req.image_url ? <img src={req.image_url} alt="crop" className="w-full h-full object-cover" /> : <span>🌾</span>}
+                        {req.image_url ? <img src={req.image_url} alt="crop" className="w-full h-full object-cover" /> : <span>🌱</span>}
                       </div>
                       <div>
                         <p className="font-black text-gray-800 leading-none mb-1.5">{lang === 'en' ? req.predicted_disease : req.bangla_disease}</p>
@@ -133,7 +133,7 @@ export default function FarmerDashboard() {
                   prices.map((p, i) => (
                     <div key={i} className="flex justify-between items-center pb-3 border-b border-gray-50 last:border-0 last:pb-0">
                       <div className="flex items-center gap-3">
-                        <span className="text-xl">{p.crop?.emoji || '🌾'}</span>
+                        <span className="text-xl">{p.crop?.emoji || '🌱'}</span>
                         <p className="text-sm font-bold text-gray-800">{lang === 'en' ? p.crop?.name?.split(' (')[0] : p.crop?.name?.split('(')[1].replace(')', '')}</p>
                       </div>
                       <div className="text-right">

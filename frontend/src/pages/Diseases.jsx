@@ -138,7 +138,7 @@ export default function Diseases() {
               <div>
                 <div className="flex justify-between items-center mb-4">
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-primary-50 text-primary-800 border border-primary-100">
-                    <span className="text-base">{d.Crop?.emoji || '🌾'}</span>
+                    <span className="text-base">{d.Crop?.emoji || '🌱'}</span>
                     <span>{d.Crop?.name}</span>
                   </span>
                   <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${getSeverityBadgeColor(d.severity)}`}>
@@ -183,7 +183,7 @@ export default function Diseases() {
               <div className="absolute -top-12 -left-12 w-32 h-32 bg-white/5 rounded-full"></div>
               <div className="relative z-10 flex items-center gap-3">
                 <span className="text-4xl bg-white/10 w-14 h-14 rounded-2xl flex items-center justify-center border border-white/20">
-                  {selectedDisease.Crop?.emoji || '🌾'}
+                  {selectedDisease.Crop?.emoji || '🌱'}
                 </span>
                 <div>
                   <h2 className="text-2xl font-black leading-tight">

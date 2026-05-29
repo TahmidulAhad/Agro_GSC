@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import useStore from '../store/useStore'
 import { useParams, useNavigate } from 'react-router-dom'
-import { requestAPI } from '../services/api'
+import { requestAPI, detectAPI, getWsUrl } from '../services/api'
 
 export default function Chat() {
   const { requestId } = useParams()
@@ -56,7 +56,9 @@ export default function Chat() {
       try {
         setLoading(true)
         const isExpert = user?.role === 'expert'
-        const res = isExpert ? await requestAPI.getExpertRequests() : await requestAPI.getUserRequests()
+        // For experts, use expertHistory (returns all assigned requests including resolved)
+        // instead of expertQueue (which only returns expert_needed/expert_accepted)
+        const res = isExpert ? await detectAPI.expertHistory() : await requestAPI.getUserRequests()
         const foundRequest = res.data.requests?.find(r => r.ID == requestId)
         
         if (!foundRequest) {
@@ -82,8 +84,10 @@ export default function Chat() {
   // WebSocket connection
   useEffect(() => {
     if (!user || !requestId || !token) return
+    // Don't open WS for resolved requests — chat is read-only
+    if (request?.status === 'resolved') return
 
-    const wsUrl = `ws://localhost:8080/ws/chat/${requestId}?token=${token}`
+    const wsUrl = getWsUrl(requestId)
 
     try {
       const websocket = new WebSocket(wsUrl)
@@ -129,14 +133,14 @@ export default function Chat() {
       setWs(websocket)
 
       return () => {
-        if (websocket.readyState === WebSocket.OPEN) {
+        if (websocket) {
           websocket.close()
         }
       }
     } catch (err) {
       console.error('Failed to connect to chat:', err)
     }
-  }, [user, requestId, notificationsEnabled])
+  }, [user, requestId, notificationsEnabled, request?.status])
 
   // Send message
   const handleSendMessage = () => {
@@ -318,13 +322,13 @@ export default function Chat() {
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
             onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
-            placeholder={request.status === 'expert_needed' ? (lang === 'en' ? 'Waiting for expert to accept...' : 'বিশেষজ্ঞের অনুমোদনের জন্য অপেক্ষা করা হচ্ছে...') : t.enterMessage}
-            disabled={request.status === 'expert_needed'}
+            placeholder={request.status === 'expert_accepted' ? t.enterMessage : (lang === 'en' ? 'Chat disabled until accepted or after resolution' : 'গ্রহণ বা সমাধানের পরে চ্যাট নিষ্ক্রিয়')}
+            disabled={request.status !== 'expert_accepted'}
             className="flex-1 px-5 py-3 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-transparent disabled:bg-gray-100 disabled:text-gray-500"
           />
           <button
             onClick={handleSendMessage}
-            disabled={!newMessage.trim() || request.status === 'expert_needed'}
+            disabled={!newMessage.trim() || request.status !== 'expert_accepted'}
             className="px-8 py-3 bg-primary-600 text-white font-bold rounded-full hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:shadow-lg"
           >
             {t.send}

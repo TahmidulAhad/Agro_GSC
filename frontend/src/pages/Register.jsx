@@ -82,13 +82,13 @@ export default function Register() {
 
           <div className="md:col-span-2 space-y-3 pt-2">
             <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">{lang === 'en' ? 'I am a...' : 'আমি একজন...'}</label>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 gap-4">
               <button
                 type="button"
                 onClick={() => setFormData({ ...formData, role: 'farmer' })}
                 className={`p-4 rounded-2xl border-2 transition-all text-center ${formData.role === 'farmer' ? 'border-primary-600 bg-primary-50' : 'border-gray-100 grayscale opacity-60'}`}
               >
-                <span className="block text-2xl mb-1">🌾</span>
+                <span className="block text-2xl mb-1">🌱</span>
                 <span className="text-sm font-black text-gray-800">{lang === 'en' ? 'Farmer' : 'কৃষক'}</span>
               </button>
               <button
@@ -98,14 +98,6 @@ export default function Register() {
               >
                 <span className="block text-2xl mb-1">👨‍🔬</span>
                 <span className="text-sm font-black text-gray-800">{lang === 'en' ? 'Expert' : 'বিশেষজ্ঞ'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setFormData({ ...formData, role: 'admin' })}
-                className={`p-4 rounded-2xl border-2 transition-all text-center ${formData.role === 'admin' ? 'border-red-600 bg-red-50' : 'border-gray-100 grayscale opacity-60'}`}
-              >
-                <span className="block text-2xl mb-1">⚙️</span>
-                <span className="text-sm font-black text-gray-800">{lang === 'en' ? 'Admin' : 'অ্যাডমিন'}</span>
               </button>
             </div>
           </div>

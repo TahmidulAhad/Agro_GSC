@@ -91,7 +91,7 @@ export default function Home() {
             <div className="relative bg-white/10 backdrop-blur-md p-8 rounded-3xl border border-white/20 shadow-2xl">
               <div className="space-y-6">
                 <div className="flex gap-4 items-center mb-4">
-                  <div className="w-12 h-12 rounded-full bg-amber-400 flex items-center justify-center text-xl">🌾</div>
+                  <div className="w-12 h-12 rounded-full bg-amber-400 flex items-center justify-center text-xl">🌱</div>
                   <div>
                     <p className="text-sm font-bold">Rice Leaf Blast Detected</p>
                     <p className="text-xs opacity-70">Confidence: 94.2%</p>

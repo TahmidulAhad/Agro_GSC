@@ -30,7 +30,7 @@ func loadEnv(filename string) {
 
 func main() {
 	loadEnv(".env")
-	log.Println("🌾 Agro-GSC: AI Agro-Tech Platform")
+	log.Println("🌱 Agro-GSC: AI Agro-Tech Platform")
 	log.Println("   SDP-02 | BGC Trust University Bangladesh")
 
 	if os.Getenv("GEMINI_API_KEY") != "" {

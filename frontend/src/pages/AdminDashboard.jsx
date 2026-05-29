@@ -248,7 +248,7 @@ export default function AdminDashboard() {
                           />
                         </a>
                       ) : (
-                        <div className="w-14 h-14 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-center text-2xl shadow-inner">🌾</div>
+                        <div className="w-14 h-14 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-center text-2xl shadow-inner">🌱</div>
                       )}
                     </td>
                     <td className="py-4 px-6">
@@ -257,7 +257,7 @@ export default function AdminDashboard() {
                     </td>
                     <td className="py-4 px-6">
                       <div className="flex items-center gap-2">
-                        <span className="text-lg">{req.crop?.emoji || '🌾'}</span>
+                        <span className="text-lg">{req.crop?.emoji || '🌱'}</span>
                         <div>
                           <p className="text-sm font-bold text-gray-800">{req.crop?.name || 'Crop'}</p>
                           <p className="text-[9px] text-primary-600 font-bold uppercase tracking-wider">{new Date(req.CreatedAt).toLocaleDateString()}</p>

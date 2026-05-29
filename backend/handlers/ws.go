@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strconv"
 	"sync"
 	"time"
 
@@ -104,10 +105,24 @@ func ChatWS(c *gin.Context) {
 		if err := conn.ReadJSON(&msg); err != nil {
 			break
 		}
-		var rID uint
-		fmt.Sscan(reqID, &rID)
-		chatMsg := models.ChatMessage{RequestID: rID, SenderID: userID, Message: msg.Message}
-		database.DB.Create(&chatMsg)
+
+		// Re-fetch request status to enforce resolved = read-only
+		var latestReq models.Request
+		database.DB.First(&latestReq, reqID)
+		if latestReq.Status == "resolved" {
+			conn.WriteJSON(gin.H{"type": "system", "message": "This consultation has been resolved. Chat is now read-only."})
+			continue
+		}
+
+		rID, err := strconv.ParseUint(reqID, 10, 32)
+		if err != nil {
+			log.Println("Invalid reqID:", reqID)
+			continue
+		}
+		chatMsg := models.ChatMessage{RequestID: uint(rID), SenderID: userID, Message: msg.Message}
+		if err := database.DB.Create(&chatMsg).Error; err != nil {
+			log.Println("Failed to save chat message:", err)
+		}
 
 		broadcast := gin.H{
 			"type": "message", "sender_name": client.userName,

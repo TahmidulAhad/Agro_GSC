@@ -15,6 +15,8 @@ import About from './pages/About'
 import Profile from './pages/Profile'
 import AdminDashboard from './pages/AdminDashboard'
 import Chat from './pages/Chat'
+import NotificationManager from './components/NotificationManager'
+
 function PrivateRoute({ children, role }) {
   const { user } = useStore()
   if (!user) return <Navigate to="/login" replace />
@@ -27,6 +29,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <div className="min-h-screen flex flex-col">
+        <NotificationManager />
         <Navbar />
         <main className="flex-1">
           <Routes>

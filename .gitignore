@@ -1,0 +1,2 @@
+# Ignore secure backend scripts
+/backend/.secure/

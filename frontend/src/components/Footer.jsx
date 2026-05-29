@@ -9,7 +9,7 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div>
             <div className="flex items-center gap-2 mb-3">
-              <span className="text-2xl">🌾</span>
+              <span className="text-2xl">🌱</span>
               <span className="font-black text-xl">Agro-GSC</span>
             </div>
             <p className="text-primary-300 text-sm leading-relaxed">

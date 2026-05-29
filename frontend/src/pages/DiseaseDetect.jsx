@@ -330,7 +330,7 @@ export default function DiseaseDetect() {
               <div className="h-full bg-white rounded-3xl p-10 flex flex-col items-center justify-center text-center space-y-8 shadow-lift border border-primary-100">
                  <div className="relative">
                     <div className="w-24 h-24 rounded-full border-8 border-primary-50 border-t-primary-600 animate-spin"></div>
-                    <div className="absolute inset-0 flex items-center justify-center text-3xl">🌾</div>
+                    <div className="absolute inset-0 flex items-center justify-center text-3xl">🌱</div>
                  </div>
                  <div>
                     <p className="text-sm font-bold text-gray-500">{t.analyzing}</p>
@@ -508,7 +508,7 @@ export default function DiseaseDetect() {
             <div className="bg-primary-900 text-white p-8 rounded-t-2xl border-b-8 border-primary-500 mb-8 space-y-2">
               <div className="flex justify-between items-start">
                 <div>
-                  <h1 className="text-4xl font-black">🌾 AGRO-GSC</h1>
+                  <h1 className="text-4xl font-black">🌱 AGRO-GSC</h1>
                   <p className="text-primary-200 text-sm font-semibold">AI CROP CLINIC — PATHOLOGY REPORT</p>
                 </div>
                 <div className="text-right text-xs">

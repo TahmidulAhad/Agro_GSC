@@ -27,6 +27,7 @@ export const detectAPI = {
   detect: (formData) => api.post('/detect', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
   history: () => api.get('/history'),
   expertQueue: () => api.get('/expert/queue'),
+  expertHistory: () => api.get('/expert/history'),
   accept: (id) => api.post(`/requests/${id}/accept`),
   resolve: (id, data) => api.put(`/requests/${id}/resolve`, data),
   escalate: (id) => api.post(`/requests/${id}/escalate`),

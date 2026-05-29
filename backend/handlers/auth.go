@@ -5,6 +5,7 @@ import (
 	"agro-gsc/database"
 	"agro-gsc/models"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -29,6 +30,11 @@ func Register(c *gin.Context) {
 	var input RegisterInput
 	if err := c.ShouldBindJSON(&input); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	// Prevent users from self-registering as admin
+	if strings.ToLower(input.Role) == "admin" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Admin registration is not allowed"})
 		return
 	}
 	hash, _ := bcrypt.GenerateFromPassword([]byte(input.Password), bcrypt.DefaultCost)

@@ -45,6 +45,7 @@ func SetupRoutes() *gin.Engine {
 			p.POST("/detect", handlers.DetectDisease)
 			p.GET("/history", handlers.GetUserHistory)
 			p.GET("/expert/queue", handlers.GetExpertQueue)
+			p.GET("/expert/history", handlers.GetExpertHistory)
 			p.POST("/requests/:id/accept", handlers.AcceptRequest)
 			p.PUT("/requests/:id/resolve", handlers.ResolveRequest)
 			p.POST("/requests/:id/escalate", handlers.EscalateRequest)
