@@ -1,2 +1,46 @@
-# Ignore secure backend scripts
+﻿# ============================================================
+# Agro-GSC — .gitignore
+# ============================================================
+
+# ── Environment & Secrets ──────────────────────────────────
+backend/.env
+.env
+.env.local
+.env.*.local
+
+# ── Go Build Artifacts ─────────────────────────────────────
+backend/*.exe
+backend/*.exe~
+backend/main.exe
+backend/server.exe
+backend/server.exe~
+
+# ── Go Test / Debug Scripts ────────────────────────────────
+backend/test_*.go
+backend/restore_*.go
+
+# ── Database Files ─────────────────────────────────────────
+backend/*.db
+backend/*.db-wal
+backend/*.db-shm
+
+# ── Uploaded Files (user data) ─────────────────────────────
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# ── Secure Scripts ─────────────────────────────────────────
 /backend/.secure/
+
+# ── Node / Frontend ────────────────────────────────────────
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.local
+
+# ── OS & Editor ────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
