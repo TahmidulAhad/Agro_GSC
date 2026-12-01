@@ -44,3 +44,7 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+
+# ── Local leaf-disease ML model (ml-leaf/) ──────────────────────
+ml-leaf/models/*.pt
+*.pt

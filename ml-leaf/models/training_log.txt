@@ -1,0 +1,62 @@
+device=cpu threads=2 seed=42
+img_size=128 batch=16 epochs=6 lr=0.001
+classes (index order): ['Bacterial_spot', 'Early_blight', 'Healthy', 'Late_blight', 'Leaf_mold']
+train=2400 val=600
+Downloading: "https://download.pytorch.org/models/mobilenet_v2-7ebf99e0.pth" to /home/hatch/.cache/torch/hub/checkpoints/mobilenet_v2-7ebf99e0.pth
+  0%|          | 0.00/13.6M [00:00<?, ?B/s]  2%|▏         | 256k/13.6M [00:00<00:06, 2.07MB/s]  4%|▎         | 512k/13.6M [00:00<00:07, 1.80MB/s]  6%|▋         | 896k/13.6M [00:00<00:05, 2.49MB/s]  9%|▉         | 1.25M/13.6M [00:00<00:05, 2.29MB/s] 12%|█▏        | 1.62M/13.6M [00:00<00:04, 2.73MB/s] 15%|█▍        | 2.00M/13.6M [00:00<00:05, 2.40MB/s] 17%|█▋        | 2.25M/13.6M [00:00<00:04, 2.45MB/s] 18%|█▊        | 2.50M/13.6M [00:01<00:04, 2.46MB/s] 22%|██▏       | 3.00M/13.6M [00:01<00:04, 2.56MB/s] 24%|██▍       | 3.25M/13.6M [00:01<00:04, 2.56MB/s] 27%|██▋       | 3.62M/13.6M [00:01<00:03, 2.90MB/s] 29%|██▉       | 4.00M/13.6M [00:01<00:03, 3.02MB/s] 32%|███▏      | 4.38M/13.6M [00:01<00:03, 2.71MB/s] 35%|███▍      | 4.75M/13.6M [00:01<00:03, 2.96MB/s] 38%|███▊      | 5.12M/13.6M [00:02<00:03, 2.58MB/s] 40%|████      | 5.50M/13.6M [00:02<00:02, 2.86MB/s] 43%|████▎     | 5.88M/13.6M [00:02<00:03, 2.51MB/s] 47%|████▋     | 6.38M/13.6M [00:02<00:02, 2.89MB/s] 67%|██████▋   | 9.12M/13.6M [00:02<00:00, 7.54MB/s] 91%|█████████ | 12.4M/13.6M [00:02<00:00, 13.1MB/s]100%|██████████| 13.6M/13.6M [00:02<00:00, 5.06MB/s]
+model=mobilenet_v2 frozen backbone, trainable params=6405 / 2230277
+  epoch 1 batch 50/150 loss=1.2384 acc=0.6000
+  epoch 1 batch 100/150 loss=1.0375 acc=0.6775
+  epoch 1 batch 150/150 loss=0.9369 acc=0.7083
+epoch 1/6 train_loss=0.9369 train_acc=0.7083 val_loss=0.5649 val_acc=0.8483 (89s)
+  new best val_acc=0.8483 (epoch 1)
+  epoch 2 batch 50/150 loss=0.6224 acc=0.7913
+  epoch 2 batch 100/150 loss=0.5768 acc=0.8113
+  epoch 2 batch 150/150 loss=0.5730 acc=0.8146
+epoch 2/6 train_loss=0.5730 train_acc=0.8146 val_loss=0.4605 val_acc=0.8600 (46s)
+  new best val_acc=0.8600 (epoch 2)
+  epoch 3 batch 50/150 loss=0.5109 acc=0.8413
+  epoch 3 batch 100/150 loss=0.4756 acc=0.8544
+  epoch 3 batch 150/150 loss=0.4622 acc=0.8546
+epoch 3/6 train_loss=0.4622 train_acc=0.8546 val_loss=0.4065 val_acc=0.8667 (48s)
+  new best val_acc=0.8667 (epoch 3)
+  epoch 4 batch 50/150 loss=0.4445 acc=0.8438
+  epoch 4 batch 100/150 loss=0.4513 acc=0.8419
+  epoch 4 batch 150/150 loss=0.4418 acc=0.8488
+epoch 4/6 train_loss=0.4418 train_acc=0.8488 val_loss=0.3828 val_acc=0.8733 (56s)
+  new best val_acc=0.8733 (epoch 4)
+  epoch 5 batch 50/150 loss=0.3789 acc=0.8775
+  epoch 5 batch 100/150 loss=0.3989 acc=0.8594
+  epoch 5 batch 150/150 loss=0.4040 acc=0.8571
+epoch 5/6 train_loss=0.4040 train_acc=0.8571 val_loss=0.3519 val_acc=0.8750 (57s)
+  new best val_acc=0.8750 (epoch 5)
+  epoch 6 batch 50/150 loss=0.3861 acc=0.8550
+  epoch 6 batch 100/150 loss=0.3818 acc=0.8650
+  epoch 6 batch 150/150 loss=0.3693 acc=0.8700
+epoch 6/6 train_loss=0.3693 train_acc=0.8700 val_loss=0.3348 val_acc=0.8933 (54s)
+  new best val_acc=0.8933 (epoch 6)
+best val_acc=0.8933 at epoch 6
+wall_clock_seconds=356.8 (5.9 min)
+saved /home/hatch/workspace/agro-gsc-leaf-ml/ml-leaf/models/model.pt
+
+=== VAL classification report (best checkpoint) ===
+                precision    recall  f1-score   support
+
+Bacterial_spot     0.9817    0.8917    0.9345       120
+  Early_blight     0.7805    0.8000    0.7901       120
+       Healthy     1.0000    0.9667    0.9831       120
+   Late_blight     0.8839    0.8250    0.8534       120
+     Leaf_mold     0.8429    0.9833    0.9077       120
+
+      accuracy                         0.8933       600
+     macro avg     0.8978    0.8933    0.8938       600
+  weighted avg     0.8978    0.8933    0.8938       600
+
+=== VAL confusion matrix (rows=true, cols=pred) ===
+classes: ['Bacterial_spot', 'Early_blight', 'Healthy', 'Late_blight', 'Leaf_mold']
+ 107   11    0    0    2
+   1   96    0   12   11
+   0    3  116    1    0
+   1   11    0   99    9
+   0    2    0    0  118
+saved /home/hatch/workspace/agro-gsc-leaf-ml/ml-leaf/models/metrics.json

@@ -1,0 +1,104 @@
+{
+  "backbone": "mobilenet_v2",
+  "head": "linear",
+  "fallback_used": false,
+  "train_size": 2400,
+  "val_size": 600,
+  "classes": [
+    "Bacterial_spot",
+    "Early_blight",
+    "Healthy",
+    "Late_blight",
+    "Leaf_mold"
+  ],
+  "epochs": 6,
+  "batch_size": 16,
+  "image_size": 128,
+  "lr": 0.001,
+  "seed": 42,
+  "best_val_accuracy": 0.8933333333333333,
+  "best_epoch": 6,
+  "wall_clock_seconds": 356.8,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.9369091834624609,
+      "train_acc": 0.7083333333333334,
+      "val_loss": 0.5649318420886993,
+      "val_acc": 0.8483333333333334
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.5729787838459015,
+      "train_acc": 0.8145833333333333,
+      "val_loss": 0.460549076795578,
+      "val_acc": 0.86
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.46220777978499733,
+      "train_acc": 0.8545833333333334,
+      "val_loss": 0.40653372794389725,
+      "val_acc": 0.8666666666666667
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.4418060100078583,
+      "train_acc": 0.84875,
+      "val_loss": 0.3828465335567792,
+      "val_acc": 0.8733333333333333
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.40401566684246065,
+      "train_acc": 0.8570833333333333,
+      "val_loss": 0.3518553102016449,
+      "val_acc": 0.875
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.36929925709962846,
+      "train_acc": 0.87,
+      "val_loss": 0.33480934659639994,
+      "val_acc": 0.8933333333333333
+    }
+  ],
+  "classification_report": "                precision    recall  f1-score   support\n\nBacterial_spot     0.9817    0.8917    0.9345       120\n  Early_blight     0.7805    0.8000    0.7901       120\n       Healthy     1.0000    0.9667    0.9831       120\n   Late_blight     0.8839    0.8250    0.8534       120\n     Leaf_mold     0.8429    0.9833    0.9077       120\n\n      accuracy                         0.8933       600\n     macro avg     0.8978    0.8933    0.8938       600\n  weighted avg     0.8978    0.8933    0.8938       600\n",
+  "confusion_matrix": [
+    [
+      107,
+      11,
+      0,
+      0,
+      2
+    ],
+    [
+      1,
+      96,
+      0,
+      12,
+      11
+    ],
+    [
+      0,
+      3,
+      116,
+      1,
+      0
+    ],
+    [
+      1,
+      11,
+      0,
+      99,
+      9
+    ],
+    [
+      0,
+      2,
+      0,
+      0,
+      118
+    ]
+  ]
+}

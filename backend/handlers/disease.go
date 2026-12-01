@@ -8,6 +8,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
+	"mime/multipart"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -73,6 +75,8 @@ type geminiAIResult struct {
 	Severity               string  `json:"severity"`
 	Message                string  `json:"message"`
 	BanglaMessage          string  `json:"bangla_message"`
+	// Top3 is set only by analyzeWithLocalModel (Gemini never sends it).
+	Top3 []leafTopPrediction `json:"top3,omitempty"`
 }
 
 func analyzeWithGemini(imagePath string, cropID uint) (*geminiAIResult, error) {
@@ -286,6 +290,232 @@ func localHeuristicAnalysis(imagePath string, cropID uint) (*geminiAIResult, err
 	return res, nil
 }
 
+// ─── Local leaf-disease ML model (FastAPI, ml-leaf/) ────────────────────────
+// The model knows TOMATO leaves only (5 classes). It is tried FIRST for
+// Tomato detections; on any failure DetectDisease falls back to Gemini.
+//
+// Contract with ml-leaf/ POST /predict (multipart field "image"):
+//   {"disease": "...", "bangla_name": "...", "confidence": 0-100,
+//    "severity": "low|medium|high", "top3": [{"disease": "...", "confidence": 0-100}]}
+// Only the disease label + confidence come from the CNN. Everything else
+// below (Bangla texts, severity, the 4 scores) is curated static text, NOT
+// model output — say so honestly in any demo/viva.
+
+// tomatoCropID is Tomato in the seeded DB (backend/database/db.go, seedData):
+// crops are seeded in order Rice=1, Potato=2, Wheat=3, Corn=4, Jute=5,
+// Tomato=6, Brinjal=7, Onion=8, General=9.
+const tomatoCropID uint = 6
+
+// leafTopPrediction is one entry of the local model's top-3 list.
+type leafTopPrediction struct {
+	Disease    string  `json:"disease"`
+	Confidence float64 `json:"confidence"`
+}
+
+// leafMLPrediction is the JSON returned by the local ML service.
+type leafMLPrediction struct {
+	Disease    string              `json:"disease"`
+	BanglaName string              `json:"bangla_name"`
+	Confidence float64             `json:"confidence"`
+	Severity   string              `json:"severity"`
+	Top3       []leafTopPrediction `json:"top3"`
+}
+
+// leafClassInfo is CURATED static text per class (not model output).
+type leafClassInfo struct {
+	Name             string // canonical English display name
+	BanglaName       string
+	Symptoms         string // English, 1-2 lines
+	BanglaSymptoms   string
+	Treatment        string // English, 1-2 lines
+	BanglaTreatment  string
+	OrganicTreatment string // English, 1 line
+	BanglaOrganic    string
+	Prevention       string // English, 1-2 lines
+	BanglaPrevention string
+	Severity         string // low | medium | high
+}
+
+// leafClassMap is keyed by the NORMALISED disease name (see
+// normalizeLeafDisease). Only these 5 classes exist.
+var leafClassMap = map[string]leafClassInfo{
+	"healthy": {
+		Name:             "Healthy Plant",
+		BanglaName:       "সুস্থ গাছ",
+		Symptoms:         "No spots, rot or discoloration visible on the leaf; the plant looks healthy.",
+		BanglaSymptoms:   "পাতায় কোনো দাগ, পচন বা বিবর্ণতা দেখা যাচ্ছে না; গাছ সুস্থ আছে।",
+		Treatment:        "No treatment needed. Continue regular watering and care.",
+		BanglaTreatment:  "কোনো চিকিৎসার প্রয়োজন নেই; নিয়মিত পরিচর্যা চালিয়ে যান।",
+		OrganicTreatment: "No organic treatment needed.",
+		BanglaOrganic:    "কোনো জৈব চিকিৎসার প্রয়োজন নেই।",
+		Prevention:       "Ensure good sunlight and airflow; inspect the leaves regularly.",
+		BanglaPrevention: "পর্যাপ্ত আলো ও বাতাস চলাচল নিশ্চিত করুন এবং নিয়মিত গাছ পর্যবেক্ষণ করুন।",
+		Severity:         "low",
+	},
+	"bacterial spot": {
+		Name:             "Bacterial Spot",
+		BanglaName:       "ব্যাকটেরিয়াজনিত দাগ রোগ",
+		Symptoms:         "Small water-soaked spots on the leaves that later turn brown and dry.",
+		BanglaSymptoms:   "পাতায় ছোট ছোট পানিভেজা দাগ দেখা যায়, যা পরে বাদামি হয়ে যায়।",
+		Treatment:        "Remove infected leaves; apply a copper-based bactericide (e.g. copper oxychloride) as per label instructions.",
+		BanglaTreatment:  "আক্রান্ত পাতা ছিঁড়ে ফেলুন; কপার-ভিত্তিক ব্যাকটেরিয়ানাশক (যেমন কপার অক্সিক্লোরাইড) নির্দেশনা অনুযায়ী প্রয়োগ করুন।",
+		OrganicTreatment: "Spray neem oil solution; use Trichoderma-enriched compost and keep the leaves dry.",
+		BanglaOrganic:    "নিম তেলের দ্রবণ স্প্রে করুন; পাতা শুকনো রাখুন।",
+		Prevention:       "Use treated seed, water at the base of the plant, and avoid wetting the leaves.",
+		BanglaPrevention: "বীজ শোধন করুন, গাছের গোড়ায় পানি দিন এবং পাতা ভেজা রাখবেন না।",
+		Severity:         "medium",
+	},
+	"early blight": {
+		Name:             "Early Blight",
+		BanglaName:       "আগাম ধ্বসা",
+		Symptoms:         "Dark brown circular spots with concentric rings on older leaves.",
+		BanglaSymptoms:   "পুরোনো পাতায় বাদামি গোল দাগ দেখা যায়, যার মধ্যে চক্রাকার বলয় থাকে।",
+		Treatment:        "Remove infected leaves; apply Mancozeb or Chlorothalonil as per label instructions.",
+		BanglaTreatment:  "আক্রান্ত পাতা সরিয়ে ফেলুন; ম্যানকোজেব বা ক্লোরোথালোনিল নির্দেশনা অনুযায়ী প্রয়োগ করুন।",
+		OrganicTreatment: "Spray neem oil or baking-soda solution; mulch the soil and remove the lower leaves.",
+		BanglaOrganic:    "নিম তেল স্প্রে করুন; গোড়ায় খড় বা মালচ দিন।",
+		Prevention:       "Practise crop rotation, keep the lower leaves clear, and apply balanced fertiliser.",
+		BanglaPrevention: "ফসলের আবর্তন করুন, গাছের নিচের পাতা পরিষ্কার রাখুন এবং সুষম সার দিন।",
+		Severity:         "medium",
+	},
+	"late blight": {
+		Name:             "Late Blight",
+		BanglaName:       "নাবি ধ্বসা",
+		Symptoms:         "Dark water-soaked lesions on leaves and stems, sometimes with white fungal growth underneath.",
+		BanglaSymptoms:   "পাতা ও কাণ্ডে পানিভেজা গাঢ় দাগ দেখা যায়; পাতার নিচে সাদা ছত্রাকের আস্তরণ থাকতে পারে।",
+		Treatment:        "Remove and destroy infected plants quickly; apply Metalaxyl+Mancozeb as per label instructions.",
+		BanglaTreatment:  "আক্রান্ত গাছ দ্রুত সরিয়ে ধ্বংস করুন; মেটালাক্সিল+ম্যানকোজেব নির্দেশনা অনুযায়ী প্রয়োগ করুন।",
+		OrganicTreatment: "Remove infected parts at once; spray neem oil as a preventive measure and improve drainage.",
+		BanglaOrganic:    "আক্রান্ত অংশ দ্রুত সরান; প্রতিরোধে নিম তেল স্প্রে করুন।",
+		Prevention:       "Use disease-free seed, avoid waterlogging, and avoid dense planting.",
+		BanglaPrevention: "রোগমুক্ত বীজ ব্যবহার করুন, জমিতে পানি জমতে দেবেন না এবং ঘন চাষ এড়িয়ে চলুন।",
+		Severity:         "high",
+	},
+	"leaf mold": {
+		Name:             "Leaf Mold",
+		BanglaName:       "পাতার ছত্রাক রোগ (লিফ মোল্ড)",
+		Symptoms:         "Yellow spots on the upper leaf surface with grey-green fungal growth underneath.",
+		BanglaSymptoms:   "পাতার উপরে হলুদ দাগ এবং নিচে ধূসর-সবুজ ছত্রাকের আস্তরণ দেখা যায়।",
+		Treatment:        "Remove infected leaves; apply Chlorothalonil or a copper-based fungicide as per label instructions.",
+		BanglaTreatment:  "আক্রান্ত পাতা সরিয়ে ফেলুন; ক্লোরোথালোনিল বা কপার-ভিত্তিক ছত্রাকনাশক নির্দেশনা অনুযায়ী প্রয়োগ করুন।",
+		OrganicTreatment: "Improve airflow and reduce humidity; spray neem oil solution on the affected leaves.",
+		BanglaOrganic:    "বাতাস চলাচল বাড়ান; আক্রান্ত পাতায় নিম তেল স্প্রে করুন।",
+		Prevention:       "Keep good airflow, avoid wetting the leaves, and space the plants well apart.",
+		BanglaPrevention: "বাতাস চলাচল ভালো রাখুন, পাতা ভেজা রাখবেন না এবং গাছের মধ্যে পর্যাপ্ত ফাঁক রাখুন।",
+		Severity:         "high",
+	},
+}
+
+// normalizeLeafDisease maps whatever label spelling the model returns onto a
+// leafClassMap key: "Tomato___Bacterial_spot", "Tomato Bacterial Spot" and
+// "bacterial spot" all become "bacterial spot"; "Healthy Plant" -> "healthy".
+func normalizeLeafDisease(name string) string {
+	s := strings.ToLower(strings.TrimSpace(name))
+	s = strings.ReplaceAll(s, "_", " ")
+	s = strings.TrimPrefix(s, "tomato ")
+	s = strings.TrimSuffix(s, " plant")
+	s = strings.Join(strings.Fields(s), " ")
+	return s
+}
+
+// leafModelURL returns the local ML service base URL from ML_LEAF_URL,
+// defaulting to http://localhost:8001 (ml-leaf/ FastAPI on port 8001).
+func leafModelURL() string {
+	if u := strings.TrimSpace(os.Getenv("ML_LEAF_URL")); u != "" {
+		return strings.TrimSuffix(u, "/")
+	}
+	return "http://localhost:8001"
+}
+
+// analyzeWithLocalModel POSTs the already-saved upload as multipart to the
+// local ML service (/predict) and maps the JSON onto the existing
+// geminiAIResult struct, so DetectDisease can use it unchanged.
+// Any failure (service down, 503, bad JSON, unknown class) returns an error
+// and the caller falls back to analyzeWithGemini.
+func analyzeWithLocalModel(imagePath string, cropID uint) (*geminiAIResult, error) {
+	f, err := os.Open(imagePath)
+	if err != nil {
+		return nil, fmt.Errorf("failed to open image for local model: %w", err)
+	}
+	defer f.Close()
+
+	body := &bytes.Buffer{}
+	w := multipart.NewWriter(body)
+	part, err := w.CreateFormFile("image", filepath.Base(imagePath))
+	if err != nil {
+		return nil, fmt.Errorf("failed to build local model request: %w", err)
+	}
+	if _, err := io.Copy(part, f); err != nil {
+		return nil, fmt.Errorf("failed to build local model request: %w", err)
+	}
+	if err := w.Close(); err != nil {
+		return nil, fmt.Errorf("failed to build local model request: %w", err)
+	}
+
+	req, err := http.NewRequest(http.MethodPost, leafModelURL()+"/predict", body)
+	if err != nil {
+		return nil, fmt.Errorf("failed to build local model request: %w", err)
+	}
+	req.Header.Set("Content-Type", w.FormDataContentType())
+
+	client := &http.Client{Timeout: 30 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("local leaf model request failed: %w", err)
+	}
+	defer resp.Body.Close()
+	respBody, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("local leaf model error %d: %s", resp.StatusCode, strings.TrimSpace(string(respBody)))
+	}
+
+	var pred leafMLPrediction
+	if err := json.Unmarshal(respBody, &pred); err != nil {
+		return nil, fmt.Errorf("failed to parse local leaf model response: %w", err)
+	}
+
+	info, ok := leafClassMap[normalizeLeafDisease(pred.Disease)]
+	if !ok {
+		return nil, fmt.Errorf("local leaf model returned unknown disease %q", pred.Disease)
+	}
+
+	// Confidence is 0-100 like Gemini. If a future service returns a 0-1
+	// fraction instead, scale it (a top-1 confidence below 1% is not
+	// plausible for a 5-class softmax, so this cannot misfire).
+	confidence := pred.Confidence
+	if confidence > 0 && confidence <= 1 {
+		confidence *= 100
+	}
+
+	// The CNN cannot tell a non-leaf photo from a leaf, so IsPlant is
+	// always true here. The existing confidence < 70 -> expert_needed
+	// rule below is the safety net for weak predictions.
+	return &geminiAIResult{
+		IsPlant:                true,
+		Disease:                info.Name,
+		BanglaName:             info.BanglaName,
+		Confidence:             confidence,
+		Symptoms:               info.Symptoms,
+		BanglaSymptoms:         info.BanglaSymptoms,
+		Treatment:              info.Treatment,
+		BanglaTreatment:        info.BanglaTreatment,
+		OrganicTreatment:       info.OrganicTreatment,
+		BanglaOrganicTreatment: info.BanglaOrganic,
+		Prevention:             info.Prevention,
+		BanglaPrevention:       info.BanglaPrevention,
+		// The 4 Gemini-only visual scores do not exist for the CNN; the
+		// frontend renders 0 with its || fallback (20/10/15/40).
+		DiscolorationScore: 0,
+		NecrosisScore:      0,
+		FungalSpreadScore:  0,
+		MoistureScore:      0,
+		Severity:           info.Severity,
+		Top3:               pred.Top3,
+		Message:            fmt.Sprintf("Local ML model detected %s with %.1f%% confidence.", info.Name, confidence),
+		BanglaMessage:      fmt.Sprintf("স্থানীয় এমএল মডেল %.1f%% নিশ্চিততায় %s শনাক্ত করেছে।", confidence, info.BanglaName),
+	}, nil
+}
+
 // ─── Handlers ────────────────────────────────────────────────────────────────
 
 func GetCrops(c *gin.Context) {
@@ -319,8 +549,24 @@ func DetectDisease(c *gin.Context) {
 	}
 	imageURL := "/" + fname
 
-	// ── Call Gemini Vision AI (with fallback) ──
-	aiResult, err := analyzeWithGemini(fname, cropID)
+	// ── Call the local leaf-disease model FIRST for Tomato (crop 6) ──
+	// The CNN knows tomato leaves only. If it is down / errors, fall back
+	// to the existing Gemini path (kept fully intact); if Gemini is
+	// unavailable too, the existing expert_needed path below still applies.
+	// (err is already declared above by c.FormFile; reuse it here.)
+	var aiResult *geminiAIResult
+	source := "gemini"
+	if cropID == tomatoCropID {
+		aiResult, err = analyzeWithLocalModel(fname, cropID)
+		if err == nil {
+			source = "local_model"
+		} else {
+			log.Printf("Local leaf model unavailable (%v); falling back to Gemini", err)
+			aiResult, err = analyzeWithGemini(fname, cropID)
+		}
+	} else {
+		aiResult, err = analyzeWithGemini(fname, cropID)
+	}
 	if err != nil {
 		// AI failed - auto-escalate to expert queue instead of rejecting
 		errorMsg := "AI Service temporarily unavailable"
@@ -362,7 +608,11 @@ func DetectDisease(c *gin.Context) {
 
 	// Round confidence to 1 decimal
 	confidence := float64(int(aiResult.Confidence*10)) / 10
-	if confidence < 1 {
+	// The 75% minimum display confidence is a Gemini-path quirk (Gemini
+	// sometimes returns 0 for a real detection). It does NOT apply to the
+	// local model: a CNN confidence is a real softmax value, and flooring
+	// it would mislabel a weak prediction as a confident detection.
+	if source != "local_model" && confidence < 1 {
 		confidence = 75.0 // minimum display confidence
 	}
 
@@ -393,7 +643,23 @@ func DetectDisease(c *gin.Context) {
 
 	// Try to find a matching disease in DB to get the crop ID
 	var dbDisease models.Disease
-	if database.DB.Where("name LIKE ?", "%"+aiResult.Disease+"%").First(&dbDisease).Error == nil {
+	if source == "local_model" {
+		// Local-model path: scope the lookup to the selected crop. An
+		// unscoped LIKE on "Late Blight" would match the SEEDED Potato
+		// row (CropID 2) and misattribute a tomato result. No tomato
+		// diseases are seeded yet, so this normally misses and the
+		// curated static text above stands; if tomato rows are ever
+		// seeded, their English symptoms/treatment enrich the answer.
+		if database.DB.Where("crop_id = ? AND name LIKE ?", cropID, "%"+aiResult.Disease+"%").First(&dbDisease).Error == nil {
+			if dbDisease.Symptoms != "" {
+				d.Symptoms = dbDisease.Symptoms
+			}
+			if dbDisease.Treatment != "" {
+				d.Treatment = dbDisease.Treatment
+			}
+		}
+		d.CropID = cropID
+	} else if database.DB.Where("name LIKE ?", "%"+aiResult.Disease+"%").First(&dbDisease).Error == nil {
 		d.CropID = dbDisease.CropID
 	} else {
 		d.CropID = cropID
@@ -424,7 +690,7 @@ func DetectDisease(c *gin.Context) {
 		}
 	}
 
-	c.JSON(http.StatusOK, gin.H{
+	resp := gin.H{
 		"request":             dbReq,
 		"disease":             d,
 		"confidence":          confidence,
@@ -442,7 +708,15 @@ func DetectDisease(c *gin.Context) {
 		"necrosis":            aiResult.NecrosisScore,
 		"fungal_spread":       aiResult.FungalSpreadScore,
 		"moisture":            aiResult.MoistureScore,
-	})
+		// "source" tells the frontend (and the demo) which engine
+		// answered: "local_model" or "gemini". The frontend ignores
+		// unknown fields, so this changes no existing behaviour.
+		"source": source,
+	}
+	if source == "local_model" {
+		resp["top3"] = aiResult.Top3
+	}
+	c.JSON(http.StatusOK, resp)
 }
 
 func GetUserHistory(c *gin.Context) {

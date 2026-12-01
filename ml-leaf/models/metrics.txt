@@ -1,0 +1,54 @@
+Tomato Leaf-Disease CNN — measured results (Agro_GSC / SDP-2)
+Trained 1 Dec 2026. All numbers below are REAL measurements from this run
+(val split, 600 images); no literature accuracy is quoted as a result.
+
+Model
+  Backbone: MobileNetV2, IMAGENET1K_V2 pretrained weights, backbone FROZEN
+  Head: Dropout(0.2) + Linear(1280, 5) — trained only (6,405 params)
+  Training path: DIRECT training (no fallback used, no OOM)
+
+Data
+  Train: 2,400 images (480 per class)
+  Val:     600 images (120 per class)
+  Classes (index order): Bacterial_spot, Early_blight, Healthy, Late_blight, Leaf_mold
+
+Hyperparameters
+  Epochs: 6 | Batch size: 16 | Image size: 128x128 | Adam lr: 1e-3
+  Loss: CrossEntropyLoss | Seed: 42 | Threads: 2 | CPU
+  Augmentation (train only): random horizontal flip + rotation +/-15 deg
+  Normalization: ImageNet mean/std (train and val)
+
+Wall-clock training time: 356.8 s (5.9 min)
+
+Validation accuracy (best checkpoint, epoch 6): 0.8933 (536/600)
+  Epoch history (val_acc): ep1 0.8483, ep2 0.8600, ep3 0.8667,
+  ep4 0.8733, ep5 0.8750, ep6 0.8933
+  Final train_acc 0.8700, final train_loss 0.3693, final val_loss 0.3348
+
+Per-class precision / recall / F1 (val, 120 support each)
+  Bacterial_spot   P 0.9817  R 0.8917  F1 0.9345
+  Early_blight     P 0.7805  R 0.8000  F1 0.7901
+  Healthy          P 1.0000  R 0.9667  F1 0.9831
+  Late_blight      P 0.8839  R 0.8250  F1 0.8534
+  Leaf_mold        P 0.8429  R 0.9833  F1 0.9077
+  Macro avg        P 0.8978  R 0.8933  F1 0.8938
+
+Confusion matrix (rows = true, cols = predicted)
+  Order: Bacterial_spot, Early_blight, Healthy, Late_blight, Leaf_mold
+        107   11    0    0    2
+          1   96    0   12   11
+          0    3  116    1    0
+          1   11    0   99    9
+          0    2    0    0  118
+
+Honest notes
+  - Weakest class is Early_blight (F1 0.7901): 12 of its 120 val images were
+    predicted Late_blight and 11 Leaf_mold; it also receives 11 false
+    positives from Bacterial_spot and 11 from Late_blight. The three blight/
+    mold diseases are visually similar and get confused with each other.
+  - Healthy is near-perfect (F1 0.9831, precision 1.0000): no diseased leaf
+    was ever predicted Healthy, and only 4 Healthy leaves were misread
+    (3 as Early_blight, 1 as Late_blight).
+  - Val accuracy was still rising at epoch 6 (0.8750 -> 0.8933), so more
+    epochs or unfreezing the last backbone block could plausibly help,
+    but that was outside this task's fixed 6-epoch spec.
